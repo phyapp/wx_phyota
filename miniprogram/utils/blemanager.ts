@@ -15,6 +15,8 @@ export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB
 export const SBH_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
 
 
+var mtusize = 20
+
 /**
  * 扫描蓝牙设备
  * @param repeat 是否重复
@@ -106,15 +108,45 @@ const handleSLBCharacteristics = (deviceId: string, item:any, receiveDataCall: F
       }else if( characteritem.uuid == SLB_WRITEWithNoRsp_ID ){
         characterFlag |= (1 << 2)
         console.log("找到SLB OTA数据传输特性!")
+        
       }
     }
     if(characterFlag == 7 ){
       console.log("所有SLB特性都OK!")
+      handleMTUSize(deviceId)
       listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
     }else{
       console.log("SLB特性异常，未能找到所有特性!")
     }
   }, characteristicFail)
+}
+
+const handleMTUSize = (deviceId:string) => {
+  if(isAndroid){
+    wx.onBLEMTUChange(function (result) {
+      console.log('蓝牙MTU发生变化, mtu is', result.mtu)
+      mtusize = result.mtu - 3
+    })
+
+    wx.setBLEMTU({
+      deviceId:deviceId,
+      mtu:512,
+      success(res){
+        console.log("设置MTU成功："+res)
+      },fail(){
+        console.log("设置MTU为512，触发协商，这里是正常的！")
+      }
+    })
+
+  }else{
+    wx.getBLEMTU({
+      deviceId,
+      writeType:"writeNoResponse",
+      success(res){
+        mtusize = res.mtu
+      }
+    })
+  }
 }
 
 export const handleListenBLEConnection = (call:Function) => {
@@ -123,5 +155,9 @@ export const handleListenBLEConnection = (call:Function) => {
 
 export const handleListenBLEScan = (call:Function) => {
   bleScanStateNotify(call)
+}
+
+export const handleGetMTUSize = () => {
+  return mtusize
 }
 

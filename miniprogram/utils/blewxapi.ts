@@ -1,7 +1,7 @@
 
 import { ab2hex } from './util'
 
-export const CONNECT_TIME_OUT = 5000
+export const CONNECT_TIME_OUT = 10000
 
 var bleConnectionCall: Function
 var bleScanCall: Function
@@ -166,7 +166,7 @@ export const checkLocation = (successCall: Function, errorCall: Function) => {
 */
 export const stopScanBleDevices = (call?: Function) => {
   confirmOpenBleAdapter(() => {
-    console.log('停止扫描时，没有扫描，不需处理')
+    console.log('未扫描，不需处理停止扫描')
   }, () => {
     wx.stopBluetoothDevicesDiscovery({
       success(res) {
@@ -240,7 +240,7 @@ export const connectionBleDevice = (deviceId: string, successCall: Function, err
         console.log("设备已经连接！直接操作！")
         successCall()
       } else {
-        console.log("蓝牙连接断开！" + ",errCode" + res.errCode + "," + res.errMsg)
+        console.log("蓝牙连接建立失败！" + ",errCode" + res.errCode + "," + res.errMsg)
         errorCall()
         //这里还有第二种做法，一定要连接成功
 

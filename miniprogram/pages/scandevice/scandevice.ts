@@ -10,7 +10,7 @@ Page({
    */
   data: {
     deviceList: [] as any[],
-    scanState:"开始扫描",
+    scanState:"初始化中...",
     isScaning:false
   },
 
@@ -57,6 +57,7 @@ Page({
   },
 
   startOrStopScanTap() {
+    if(this.data.scanState == "初始化中...")return
     if(this.data.isScaning){
       handleStopScanBleDevices()
     }else{
@@ -74,6 +75,7 @@ Page({
       loading(false)
     },()=>{
       console.log("连接失败！")
+      loading(false)
     })
   },
 
