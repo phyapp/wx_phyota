@@ -14,5 +14,15 @@ App<IAppOption>({
         // 发送 res.code 到后台换取 openId, sessionKey, unionId
       },
     })
+
+    const that = this
+    wx.getSystemInfo({
+      success: function (res) {
+        //设置变量值
+        if (res.platform.indexOf("android") > -1){
+          that.globalData.isAndroid = true;
+        }
+      }
+    })
   },
 })

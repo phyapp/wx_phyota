@@ -1,0 +1,127 @@
+import {
+  checkLocation, startScanBLEDevice, listenDeviceFound, connectionBleDevice, getBleDeviceServices,
+  getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
+  bleScanStateNotify
+} from './blewxapi'
+
+var app = getApp()
+var isAndroid = app.globalData.isAndroid === true
+
+export const SLB_SERVICE_UUID = '0000FEB3-0000-1000-8000-00805F9B34FB'
+export const SLB_WRITECharacteristic_ID = '0000FED5-0000-1000-8000-00805F9B34FB'
+export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
+export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB'
+
+export const SBH_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
+
+
+/**
+ * 扫描蓝牙设备
+ * @param repeat 是否重复
+ * @param devicesCall 找到设备后的回调，可能执行多次
+ * @param localtionFail 获取定位出错时的回调处理
+ * @param bleAdapterFail 蓝牙未打开时的回调处理
+ */
+export const handleSearchDevice = (repeat: boolean, devicesCall: Function, localtionFail: Function, bleAdapterFail: Function) => {
+  if (isAndroid === false) {
+    console.log('iOS端设备')
+    searchDeviceCommon(repeat, devicesCall, bleAdapterFail)
+  } else {
+    checkLocation(() => {
+      console.log('安卓端设备，获取定位  成功')
+      searchDeviceCommon(repeat, devicesCall, bleAdapterFail)
+    }, () => {
+      console.log('安卓端设备，获取定位  失败')
+      localtionFail()
+    })
+  }
+}
+
+/** 
+ * 内部方法，扫描设备封装的共同代码部分 
+ * @param repeat 
+ * @param devicesCall 
+ * @param bleAdapterFail 
+ */
+const searchDeviceCommon = (repeat: boolean, devicesCall: Function, bleAdapterFail: Function) => {
+  startScanBLEDevice(repeat, () => {
+    console.log("开启扫描成功")
+    listenDeviceFound(devicesCall)
+  }, bleAdapterFail)
+}
+
+/**
+ * 停止扫描
+ * @param call 
+ */
+export const handleStopScanBleDevices = (call?: Function) => {
+  stopScanBleDevices(call)
+}
+
+/**
+ * 连接蓝牙设备
+ * @param deviceId 
+ * @param receiveDataCall 
+ * @param bleReady 
+ * @param connectFail 
+ * @param serviceFail 
+ * @param characteristicFail 
+ */
+export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Function, bleReady: Function, connectFail: Function, serviceFail?: Function, characteristicFail?: Function) => {
+  connectionBleDevice(deviceId, () => {
+    //建立连接成功
+    getBleDeviceServices(deviceId, (services: AnyArray) => {
+      //发现服务成功
+      services && services.map(item => {
+        console.log("服务：" + item.uuid)
+        if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
+          handleSLBCharacteristics(deviceId,item,receiveDataCall,bleReady,characteristicFail)
+        }else if(item.uuid.indexOf(SBH_SERVICE_UUID) !== -1){
+          console.log("Single Bank OTA")
+        }
+      })
+    }, serviceFail)
+  }, connectFail)
+}
+
+/**
+ * SLB模式下特性处理
+ * @param deviceId 
+ * @param item 
+ * @param receiveDataCall 
+ * @param bleReady 
+ * @param characteristicFail 
+ */
+const handleSLBCharacteristics = (deviceId: string, item:any, receiveDataCall: Function, bleReady: Function,characteristicFail?: Function) =>{
+  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+    var characterFlag = 0
+    for (let i = 0; i < characteristics.length; i++) {
+      let characteritem = characteristics[i]
+      if ( characteritem.uuid == SLB_NOTIFYCharacteristic_ID ) {
+        console.log("找到SLB接收数据特性!")
+        characterFlag |= 1 
+      }else if( characteritem.uuid == SLB_WRITECharacteristic_ID ){
+        characterFlag |= (1 << 1)
+        console.log("找到SLB写指令特性!")
+      }else if( characteritem.uuid == SLB_WRITEWithNoRsp_ID ){
+        characterFlag |= (1 << 2)
+        console.log("找到SLB OTA数据传输特性!")
+      }
+    }
+    if(characterFlag == 7 ){
+      console.log("所有SLB特性都OK!")
+      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
+    }else{
+      console.log("SLB特性异常，未能找到所有特性!")
+    }
+  }, characteristicFail)
+}
+
+export const handleListenBLEConnection = (call:Function) => {
+  bleConnectionStateNotify(call)
+}
+
+export const handleListenBLEScan = (call:Function) => {
+  bleScanStateNotify(call)
+}
+

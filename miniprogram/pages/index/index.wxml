@@ -19,5 +19,10 @@
   </view>
   <view class="usermotto">
     <text class="user-motto">{{motto}}</text>
+
+    <button bindtap="choiceFileTap">选择会话文件</button>
+    <button bindtap="choiceLocalTap">查找缓存文件</button>
+    <button bindtap="readFileTap">访问用户空间</button>
+
   </view>
 </view>
