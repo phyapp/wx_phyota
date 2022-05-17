@@ -1,8 +1,7 @@
 {
   "pages": [
     "pages/scandevice/scandevice",
-    "pages/index/index",
-    "pages/logs/logs"
+    "pages/index/index"
   ],
   "window": {
     "backgroundTextStyle": "light",

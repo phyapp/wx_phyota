@@ -6,7 +6,7 @@
 <!--设备列表-->
 <scroll-view scroll-y="true" class="listView">
 
-  <view class='deviceList' wx:if="{{deviceList.length > 0 }}">
+  <view wx:if="{{deviceList.length > 0 }}">
     <view wx:for="{{deviceList}}" wx:for-index="{{index}}" data-item="{{item}}" data="{{item}}" wx:key="key" bindtap="connectAction">
       <template is="deviceItem" data-item="{{item}}" data="{{item}}">
       </template>

@@ -6,7 +6,7 @@ export const CONNECT_TIME_OUT = 10000
 var bleConnectionCall: Function
 var bleScanCall: Function
 var isListenBleConnection: boolean = false
-var connectedArray : AnyArray = [] 
+var connectedArray: AnyArray = []
 
 /**
   * 获取蓝牙适配器状态，如果获取失败，则初始化蓝牙模块。如果获取成功，执行成功的回调！进一步判断是否需要执行scanCall。
@@ -45,7 +45,7 @@ export const confirmOpenBleAdapter = (noscanCall: Function, scaningCall: Functio
   * errorCall : 失败后，要执行的回调操作。
   */
 const initBleAdapter = (successCall: Function, errorCall: Function) => {
-  
+
   wx.openBluetoothAdapter({
     mode: "central",
     success: (res) => {
@@ -63,11 +63,11 @@ const initBleAdapter = (successCall: Function, errorCall: Function) => {
  * 监听蓝牙适配器状态和扫描状态
  * @param call 
  */
-export const bleScanStateNotify = ( call : Function) => {
-  if(bleScanCall == undefined){
+export const bleScanStateNotify = (call: Function) => {
+  if (bleScanCall == undefined) {
     wx.onBluetoothAdapterStateChange(function (res) {
       console.log('蓝牙适配器监听到数据 ', res)
-      if(bleScanCall != undefined)bleScanCall(res)
+      if (bleScanCall != undefined) bleScanCall(res)
     })
   }
   bleScanCall = call
@@ -95,11 +95,11 @@ export const startScanBLEDevice = (repeat: boolean, successCall: Function, bleAd
   }
   //断开所有已连接的设备 wx.closeBLEConnection
   connectedArray && connectedArray.map(item => {
-    if (item.connected){
+    if (item.connected) {
       wx.closeBLEConnection({
-        deviceId:item.deviceId,
-        success (res) {
-          console.log("断开连接："+res)
+        deviceId: item.deviceId,
+        success(res) {
+          console.log("断开连接：" + res)
         }
       })
     }
@@ -204,16 +204,16 @@ export const bleConnectionStateNotify = (call: Function) => {
  * 开启蓝牙连接状态的监听，不要开启多次
  */
 export const startListenBLEConnectionState = () => {
-  if(isListenBleConnection)return
+  if (isListenBleConnection) return
   isListenBleConnection = true
   wx.onBLEConnectionStateChange(function (res) {
     console.log("设备：" + res.deviceId + "," + res.connected ? "连接成功" : "断开连接")
     const index = connectedArray.findIndex((item) => {
-      return res.deviceId == item.deviceId 
+      return res.deviceId == item.deviceId
     })
-    if(index == -1){
+    if (index == -1) {
       connectedArray.push(res)
-    }else{
+    } else {
       connectedArray[index] = res
     }
     if (bleConnectionCall != undefined) bleConnectionCall(res)

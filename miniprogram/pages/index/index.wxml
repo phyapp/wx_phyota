@@ -1,28 +1,17 @@
 <!--index.wxml-->
-<view class="container">
-  <view class="userinfo">
-    <block wx:if="{{canIUseOpenData}}">
-      <view class="userinfo-avatar" bindtap="bindViewTap">
-        <open-data type="userAvatarUrl"></open-data>
+<view class="page">
+  <text style="margin: 20px 10px 10px 10px;font-size: 16px;color: black;">{{motto}}</text>
+  <button bindtap="choiceFileTap" style="margin-top: 10px;" type="primary">选择会话文件</button>
+
+  <!--设备列表-->
+  <scroll-view scroll-y="true" class="listView">
+    <view  wx:if="{{fileList.length > 0 }}">
+      <view wx:for="{{fileList}}" wx:for-index="{{index}}" data-item="{{item}}" data="{{item}}" wx:key="key" bindtap="selectFileTap">
+        <view class="item">
+          <text style='font-size: 16px;'>{{item}}</text>
+        </view>
       </view>
-      <open-data type="userNickName"></open-data>
-    </block>
-    <block wx:elif="{{!hasUserInfo}}">
-      <button wx:if="{{canIUseGetUserProfile}}" bindtap="getUserProfile"> 获取头像昵称 </button>
-      <button wx:elif="{{canIUse}}" open-type="getUserInfo" bindgetuserinfo="getUserInfo"> 获取头像昵称 </button>
-      <view wx:else> 请使用1.4.4及以上版本基础库 </view>
-    </block>
-    <block wx:else>
-      <image bindtap="bindViewTap" class="userinfo-avatar" src="{{userInfo.avatarUrl}}" mode="cover"></image>
-      <text class="userinfo-nickname">{{userInfo.nickName}}</text>
-    </block>
-  </view>
-  <view class="usermotto">
-    <text class="user-motto">{{motto}}</text>
+    </view>
+  </scroll-view>
 
-    <button bindtap="choiceFileTap">选择会话文件</button>
-    <button bindtap="choiceLocalTap">查找缓存文件</button>
-    <button bindtap="readFileTap">访问用户空间</button>
-
-  </view>
 </view>

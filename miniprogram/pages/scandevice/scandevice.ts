@@ -73,6 +73,9 @@ Page({
     },()=>{
       console.log("蓝牙双向通道已就绪！")
       loading(false)
+      wx.navigateTo({
+        url: '../index/index',
+      })
     },()=>{
       console.log("连接失败！")
       loading(false)

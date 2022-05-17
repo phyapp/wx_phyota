@@ -149,14 +149,25 @@ const handleMTUSize = (deviceId:string) => {
   }
 }
 
+/**
+ * 监听蓝牙设备的连接状态
+ * @param call 
+ */
 export const handleListenBLEConnection = (call:Function) => {
   bleConnectionStateNotify(call)
 }
 
+/**
+ * 监听蓝牙适配器和扫描状态
+ * @param call 
+ */
 export const handleListenBLEScan = (call:Function) => {
   bleScanStateNotify(call)
 }
 
+/**
+ * 获取MTU Size
+ */
 export const handleGetMTUSize = () => {
   return mtusize
 }

@@ -1,159 +1,50 @@
-// index.ts
-// 获取应用实例
-const app = getApp<IAppOption>()
+
+import { copyFileFromWXMessage, readDirHandler, readFileHandle } from "../../utils/filewxapi"
 
 Page({
   data: {
     motto: '还未选择文件',
-    userInfo: {},
-    hasUserInfo: false,
-    canIUse: wx.canIUse('button.open-type.getUserInfo'),
-    canIUseGetUserProfile: false,
-    canIUseOpenData: wx.canIUse('open-data.type.userAvatarUrl') && wx.canIUse('open-data.type.userNickName') // 如需尝试获取用户信息可改为false
+    fileList: [] as AnyArray
   },
-  // 事件处理函数
-  bindViewTap() {
-    wx.navigateTo({
-      url: '../logs/logs',
-    })
-  },
+
   onLoad() {
-    // @ts-ignore
-    if (wx.getUserProfile) {
-      this.setData({
-        canIUseGetUserProfile: true
-      })
-    }
+    this.readFileTap()
+  },
+
+  selectFileTap(e: any) {
+    let item = e.currentTarget.dataset.item
+    readFileHandle(item, (data : any) => {
+      console.log(data)
+    })
   },
 
   choiceFileTap() {
-    var that = this
-    wx.chooseMessageFile({
-      count: 1,
-      type: 'file',
-      extension: ['hex16', 'bin'],
-      success(res) {
-        const tempFilePaths = res.tempFiles[0]
-        var result = "文件名:" + tempFilePaths.name + ",\n大小:" + tempFilePaths.size
-        that.setData({ motto: result })
-        // that.readDirHandler(tempFilePaths.path)
-        that.copyFile(tempFilePaths.path, tempFilePaths.name)
-      }
+    //从会话框选择文件
+    copyFileFromWXMessage((myfile: any) => {
+      var result = "文件名:" + myfile.name + ",\n大小:" + myfile.size
+      console.log(result)
+      this.setData({  motto: result })
+      this.readFileTap()
     })
   },
 
-  choiceLocalTap(){
-    
-    var that = this;
-    var i=0, file;
-    const fs = wx.getFileSystemManager()
-    fs.getSavedFileList({
-      success(res) {
-        if (res.fileList.length == 0) { //如果没有保存的文件
-          console.log("本地缓存没有数据!")
-        } else {
-          for (i = 0; i < res.fileList.length; i++) {
-            file = res.fileList[i];
-            console.log('第' + (i + 1) + '个文件路径：' + file.filePath)
-            wx.getSavedFileInfo({ //获取已保存的文件信息
-              filePath: file.filePath,
-              success: function(res) { //将文件信息赋值给res
-                console.log('第' + i + '个文件大小为：' + res.size)
-                that.setData({
-                  hidden: false, //显示文件信息
-                  msg: '文件数量：' + i + '\n最后一个文件的大小：' + res.size +
-                    '\n最后一个文件的创建时间：' + res.createTime
-                })
-              }
-            })
-          }
+  //访问用户空间
+  readFileTap() {
+    var i = 0, file;
+    this.data.fileList = []
+    readDirHandler(`${wx.env.USER_DATA_PATH}`, (readfiles: AnyArray) => {
+      if (readfiles.length == 0) { //如果没有保存的文件
+        console.log("用户空间没有数据!")
+      } else {
+        for (i = 0; i < readfiles.length; i++) {
+          file = readfiles[i]
+          console.log('第' + (i + 1) + '个文件路径：' + file)
+          if(file == "miniprogramLog")continue
+          this.data.fileList.push(file)
         }
+        this.setData({ fileList: this.data.fileList })
       }
     })
   },
 
-  readFileTap(){
-    var i=0, file;
-    const fs = wx.getFileSystemManager()
-    fs.readdir({
-      dirPath: `${wx.env.USER_DATA_PATH}`,
-      success(res) {
-        console.log(res.files)
-        if (res.files.length == 0) { //如果没有保存的文件
-          console.log("用户文件没有数据!")
-        } else {
-          for (i = 0; i < res.files.length; i++) {
-            file = res.files[i];
-            console.log('第' + (i + 1) + '个文件路径：' + file)
-            if(i == 2){
-              fs.readFile({
-                filePath: `${wx.env.USER_DATA_PATH}/`+file,
-                encoding: 'hex', //hex16要用utf8,bin要用hex
-                position: 0,
-                success(res) {
-                  console.log(res.data)
-                },
-                fail(res) {
-                  console.error(res)
-                }
-              })
-            }
-          }
-          
-        }
-      },
-      fail(res) {
-        console.error(res)
-      }
-    })
-  },
-
-  copyFile(path: string, name: string) {
-    const fs = wx.getFileSystemManager()
-    fs.copyFile({
-      srcPath: path,
-      destPath: `${wx.env.USER_DATA_PATH}/` + name,
-      success(res) {
-        console.log(res)
-      },
-      fail(res) {
-        console.error(res)
-      }
-    })
-  },
-
-  readDirHandler(path: string) {
-    var FileSystemManager = wx.getFileSystemManager()
-    FileSystemManager.readdir({
-      dirPath: path,
-      success(res) {
-        console.log(res);
-      },
-      fail(err) {
-        console.log('fail', err)
-      }
-    })
-  },
-
-  getUserProfile() {
-    // 推荐使用wx.getUserProfile获取用户信息，开发者每次通过该接口获取用户个人信息均需用户确认，开发者妥善保管用户快速填写的头像昵称，避免重复弹窗
-    wx.getUserProfile({
-      desc: '展示用户信息', // 声明获取用户个人信息后的用途，后续会展示在弹窗中，请谨慎填写
-      success: (res) => {
-        console.log(res)
-        this.setData({
-          userInfo: res.userInfo,
-          hasUserInfo: true
-        })
-      }
-    })
-  },
-  getUserInfo(e: any) {
-    // 不推荐使用getUserInfo获取用户信息，预计自2021年4月13日起，getUserInfo将不再弹出弹窗，并直接返回匿名的用户个人信息
-    console.log(e)
-    this.setData({
-      userInfo: e.detail.userInfo,
-      hasUserInfo: true
-    })
-  }
 })
