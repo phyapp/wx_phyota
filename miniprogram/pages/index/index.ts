@@ -4,7 +4,9 @@ import { copyFileFromWXMessage, readDirHandler, readFileHandle } from "../../uti
 Page({
   data: {
     motto: '还未选择文件',
-    fileList: [] as AnyArray
+    fileList: [] as AnyArray,
+    otadata: [] as AnyArray,
+    otaindex : 0
   },
 
   onLoad() {
@@ -13,8 +15,20 @@ Page({
 
   selectFileTap(e: any) {
     let item = e.currentTarget.dataset.item
-    readFileHandle(item, (data : any) => {
-      console.log(data)
+    readFileHandle(item, (data : string) => {
+      
+      this.data.otadata = []
+      var contentindex = 0
+      const mtusize = 244
+      while(data.length >contentindex*mtusize){
+        if(data.length > (contentindex+1)*mtusize){
+          this.data.otadata.push(data.slice(contentindex*mtusize,(contentindex+1)*mtusize ))
+        }else{
+          this.data.otadata.push(data.slice(contentindex*mtusize,data.length))
+        }
+        console.log(this.data.otadata[contentindex])
+        contentindex ++
+      }
     })
   },
 
