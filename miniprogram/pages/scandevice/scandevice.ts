@@ -51,8 +51,10 @@ Page({
       this.setData({ deviceList: this.data.deviceList })
     }, () => {
       message("请打开定位功能!")
+      this.setData({scanState:"开始扫描"})
     }, () => {
       message("请打开手机蓝牙!")
+      this.setData({scanState:"开始扫描"})
     })
   },
 
@@ -79,6 +81,9 @@ Page({
     },()=>{
       console.log("连接失败！")
       loading(false)
+    },()=>{
+      loading(false)
+      message("没有找到升级服务!")
     })
   },
 

@@ -1,7 +1,8 @@
 import {
   checkLocation, startScanBLEDevice, listenDeviceFound, connectionBleDevice, getBleDeviceServices,
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
-  bleScanStateNotify
+  bleScanStateNotify,
+  closeBLEConnection
 } from './blewxapi'
 
 var app = getApp()
@@ -74,14 +75,19 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
     //建立连接成功
     getBleDeviceServices(deviceId, (services: AnyArray) => {
       //发现服务成功
-      services && services.map(item => {
+      for(let item of services){
         console.log("服务：" + item.uuid)
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
           handleSLBCharacteristics(deviceId,item,receiveDataCall,bleReady,characteristicFail)
-        }else if(item.uuid.indexOf(SBH_SERVICE_UUID) !== -1){
-          console.log("Single Bank OTA")
+          return
         }
-      })
+        // else if(item.uuid.indexOf(SBH_SERVICE_UUID) !== -1){
+        //   console.log("Single Bank OTA")
+        //   return
+        // }
+      }
+      if(serviceFail != undefined)serviceFail()
+      closeBLEConnection(deviceId)
     }, serviceFail)
   }, connectFail)
 }

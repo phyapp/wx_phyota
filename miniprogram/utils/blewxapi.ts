@@ -67,7 +67,11 @@ export const bleScanStateNotify = (call: Function) => {
   if (bleScanCall == undefined) {
     wx.onBluetoothAdapterStateChange(function (res) {
       console.log('蓝牙适配器监听到数据 ', res)
-      if (bleScanCall != undefined) bleScanCall(res)
+      if (bleScanCall != undefined) {
+        bleScanCall(res)
+      } else {
+        call(res)
+      }
     })
   }
   bleScanCall = call
@@ -96,12 +100,7 @@ export const startScanBLEDevice = (repeat: boolean, successCall: Function, bleAd
   //断开所有已连接的设备 wx.closeBLEConnection
   connectedArray && connectedArray.map(item => {
     if (item.connected) {
-      wx.closeBLEConnection({
-        deviceId: item.deviceId,
-        success(res) {
-          console.log("断开连接：" + res)
-        }
-      })
+      closeBLEConnection(item.deviceId)
     }
   })
   connectedArray = []
@@ -207,7 +206,7 @@ export const startListenBLEConnectionState = () => {
   if (isListenBleConnection) return
   isListenBleConnection = true
   wx.onBLEConnectionStateChange(function (res) {
-    console.log("设备：" + res.deviceId + "," + res.connected ? "连接成功" : "断开连接")
+    console.log("设备：" + res.deviceId + ",连接状态：" + res.connected )
     const index = connectedArray.findIndex((item) => {
       return res.deviceId == item.deviceId
     })
@@ -329,5 +328,15 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
   })
 }
 
+export const closeBLEConnection = (deviceId : string) => {
+  wx.closeBLEConnection({
+    deviceId,
+    success(res) {
+      console.log(deviceId+"成功断开连接：" + res.errMsg)
+    }, fail(error) {
+      console.log("断开连接失败：" + error.errMsg)
+    }
+  })
+}
 
 // 若对未连接的设备或已断开连接的设备调用数据读写操作的接口，会返回 10006 错误，建议进行重连操作。
