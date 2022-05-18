@@ -1,5 +1,5 @@
 
-import { ab2hex } from './util'
+import { ab2hex, blueToothWriteValue } from './util'
 
 export const CONNECT_TIME_OUT = 10000
 
@@ -206,7 +206,7 @@ export const startListenBLEConnectionState = () => {
   if (isListenBleConnection) return
   isListenBleConnection = true
   wx.onBLEConnectionStateChange(function (res) {
-    console.log("设备：" + res.deviceId + ",连接状态：" + res.connected )
+    console.log("设备：" + res.deviceId + ",连接状态：" + res.connected)
     const index = connectedArray.findIndex((item) => {
       return res.deviceId == item.deviceId
     })
@@ -317,6 +317,7 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
     success: (res) => {
       console.log('开启特性值通信监听成功:' + res.errMsg)
       wx.onBLECharacteristicValueChange((characteristic) => {
+        // console.log('收到特性值数据:' + ab2hex(characteristic.value))
         receiveDataCall(ab2hex(characteristic.value))
       })
       bleReadyCall()
@@ -328,15 +329,43 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
   })
 }
 
-export const closeBLEConnection = (deviceId : string) => {
+export const closeBLEConnection = (deviceId: string) => {
   wx.closeBLEConnection({
     deviceId,
     success(res) {
-      console.log(deviceId+"成功断开连接：" + res.errMsg)
+      console.log(deviceId + "成功断开连接：" + res.errMsg)
     }, fail(error) {
       console.log("断开连接失败：" + error.errMsg)
     }
   })
 }
 
-// 若对未连接的设备或已断开连接的设备调用数据读写操作的接口，会返回 10006 错误，建议进行重连操作。
+
+/**
+ * 写入指令
+ * value : 二进制数组
+ * call : 回调方法
+ */
+export const handleWriteAction = (value: string, deviceId: string, serviceId: string, characteristicId: string, writeType: any, successCall?: Function, errorCall?: Function) => {
+  console.log('写入指令:' + value)
+  let binaryValue = blueToothWriteValue(value)
+  wx.writeBLECharacteristicValue({
+    deviceId,
+    serviceId,
+    characteristicId,
+    value: binaryValue,
+    writeType,
+    success: (res) => {
+      console.log("特性值写入成功，" + res.errMsg)
+      if (successCall != undefined) successCall()
+    }, fail: (res) => {
+      console.log("特性值写入失败，" + res.errCode + res.errMsg)
+      if (errorCall != undefined) errorCall()
+      if (res.errCode !== 10006) {
+        // 设备已经断开连接导致写入失败，这里可以根据需要进行重连
+        // 若对未连接的设备或已断开连接的设备调用数据读写操作的接口，会返回 10006 错误，建议进行重连操作。
+      }
+    }
+  })
+
+}

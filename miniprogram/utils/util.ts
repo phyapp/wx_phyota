@@ -26,7 +26,7 @@ const formatNumber = (n: number) => {
  * showCancel 是否显示取消按钮
  * title 标题
  */
-export const message = (content:string, call?:Function, showCancel = false, title = "提示") => {
+export const message = (content: string, call?: Function, showCancel = false, title = "提示") => {
   wx.showModal({
     title,
     content,
@@ -45,24 +45,66 @@ export const message = (content:string, call?:Function, showCancel = false, titl
  * title 标题
  * mask 是否显示透明蒙层，防止触摸穿透
  */
-export const loading = (bool = true, title = "数据加载中...", mask = true) =>{
-  if(bool){
+export const loading = (bool = true, title = "数据加载中...", mask = true) => {
+  if (bool) {
     wx.showLoading({
       title, mask
     })
-  }else{
+  } else {
     wx.hideLoading()
   }
 }
 
 
 /**
- * 二进制转十六进制字符
+ * ArrayBuffer转十六进制字符
  */
-export const ab2hex = (buffer:ArrayBuffer) => {
+export const ab2hex = (buffer: ArrayBuffer) => {
   let hexArr = Array.prototype.map.call(
     new Uint8Array(buffer), (bit) => {
       return ('00' + bit.toString(16)).slice(-2)
     })
   return hexArr.join('')
 }
+
+/**
+ * 十六进制字符串转ArrayBuffer
+ * hexString : 十六进制字符串
+ */
+export const blueToothWriteValue = (hexString: string) => {
+  let decimal = hexToDecimal(hexString)
+  return decimalToBinary(decimal, Math.ceil(hexString.length / 2))
+}
+
+/**
+ * 十六进制字符串转Byte数组
+ * hexString : 十六进制字符串
+ */
+export const hexToDecimal = (hexString: string) => {
+  let array = []
+  if (hexString && hexString.length > 0) {
+    let length = hexString.length
+    for (let index = 0; index < length; index++) {
+      if (index % 2 === 1) {
+        let currrentCode = hexString.substr(index - 1, 2)
+        array.push(parseInt(currrentCode, 16))
+      }
+    }
+  }
+  return array
+}
+
+/**
+ * Byte数组转ArrayBuffer
+*/
+export const decimalToBinary = (decimalArray: AnyArray, length: number) => {
+  let buffer = new ArrayBuffer(length)
+  if (decimalArray.length > 0) {
+    let dataView = new DataView(buffer)
+    decimalArray.map((item, key) => {
+      dataView.setInt8(key, decimalArray[key])
+    })
+  }
+  return buffer
+}
+

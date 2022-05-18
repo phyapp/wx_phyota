@@ -2,7 +2,8 @@ import {
   checkLocation, startScanBLEDevice, listenDeviceFound, connectionBleDevice, getBleDeviceServices,
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
   bleScanStateNotify,
-  closeBLEConnection
+  closeBLEConnection,
+  handleWriteAction
 } from './blewxapi'
 
 var app = getApp()
@@ -14,6 +15,13 @@ export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
 export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB'
 
 export const SBH_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
+
+/*--------- OTAMethodType ------*/
+export const SLBOTAType = 0
+export const SBHOTAType = 1
+/*--------- OTADataType ------*/
+export const CommandType = 0
+export const DataType = 1
 
 
 var mtusize = 20
@@ -75,10 +83,10 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
     //建立连接成功
     getBleDeviceServices(deviceId, (services: AnyArray) => {
       //发现服务成功
-      for(let item of services){
+      for (let item of services) {
         console.log("服务：" + item.uuid)
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
-          handleSLBCharacteristics(deviceId,item,receiveDataCall,bleReady,characteristicFail)
+          handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
         }
         // else if(item.uuid.indexOf(SBH_SERVICE_UUID) !== -1){
@@ -86,7 +94,7 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
         //   return
         // }
       }
-      if(serviceFail != undefined)serviceFail()
+      if (serviceFail != undefined) serviceFail()
       closeBLEConnection(deviceId)
     }, serviceFail)
   }, connectFail)
@@ -100,56 +108,56 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
  * @param bleReady 
  * @param characteristicFail 
  */
-const handleSLBCharacteristics = (deviceId: string, item:any, receiveDataCall: Function, bleReady: Function,characteristicFail?: Function) =>{
+const handleSLBCharacteristics = (deviceId: string, item: any, receiveDataCall: Function, bleReady: Function, characteristicFail?: Function) => {
   getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
-      if ( characteritem.uuid == SLB_NOTIFYCharacteristic_ID ) {
+      if (characteritem.uuid == SLB_NOTIFYCharacteristic_ID) {
         console.log("找到SLB接收数据特性!")
-        characterFlag |= 1 
-      }else if( characteritem.uuid == SLB_WRITECharacteristic_ID ){
+        characterFlag |= 1
+      } else if (characteritem.uuid == SLB_WRITECharacteristic_ID) {
         characterFlag |= (1 << 1)
         console.log("找到SLB写指令特性!")
-      }else if( characteritem.uuid == SLB_WRITEWithNoRsp_ID ){
+      } else if (characteritem.uuid == SLB_WRITEWithNoRsp_ID) {
         characterFlag |= (1 << 2)
         console.log("找到SLB OTA数据传输特性!")
-        
+
       }
     }
-    if(characterFlag == 7 ){
+    if (characterFlag == 7) {
       console.log("所有SLB特性都OK!")
       handleMTUSize(deviceId)
       listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
-    }else{
+    } else {
       console.log("SLB特性异常，未能找到所有特性!")
     }
   }, characteristicFail)
 }
 
-const handleMTUSize = (deviceId:string) => {
-  if(isAndroid){
+const handleMTUSize = (deviceId: string) => {
+  if (isAndroid) {
     wx.onBLEMTUChange(function (result) {
       console.log('蓝牙MTU发生变化, mtu is', result.mtu)
-      mtusize = result.mtu - 3
+      mtusize = result.mtu - 3//安卓中mtu需要减3
     })
 
     wx.setBLEMTU({
-      deviceId:deviceId,
-      mtu:512,
-      success(res){
-        console.log("设置MTU成功："+res)
-      },fail(){
+      deviceId: deviceId,
+      mtu: 512,
+      success(res) {
+        console.log("设置MTU成功：" + res)
+      }, fail() {
         console.log("设置MTU为512，触发协商，这里是正常的！")
       }
     })
 
-  }else{
+  } else {
     wx.getBLEMTU({
       deviceId,
-      writeType:"writeNoResponse",
-      success(res){
-        mtusize = res.mtu
+      writeType: "writeNoResponse",
+      success(res) {
+        mtusize = res.mtu //iOS中mtu不用减3
       }
     })
   }
@@ -159,7 +167,7 @@ const handleMTUSize = (deviceId:string) => {
  * 监听蓝牙设备的连接状态
  * @param call 
  */
-export const handleListenBLEConnection = (call:Function) => {
+export const handleListenBLEConnection = (call: Function) => {
   bleConnectionStateNotify(call)
 }
 
@@ -167,7 +175,7 @@ export const handleListenBLEConnection = (call:Function) => {
  * 监听蓝牙适配器和扫描状态
  * @param call 
  */
-export const handleListenBLEScan = (call:Function) => {
+export const handleListenBLEScan = (call: Function) => {
   bleScanStateNotify(call)
 }
 
@@ -177,4 +185,21 @@ export const handleListenBLEScan = (call:Function) => {
 export const handleGetMTUSize = () => {
   return mtusize
 }
+
+/**
+ * 发送OTA指令 
+ * @param value 
+ * @param deviceId 
+ * @param OTAType 
+ */
+export const handleWriteOTACommand = (value: string, deviceId: string, OTAMethodType: number, OTADataType: number) => {
+  if (OTAMethodType == SLBOTAType && OTADataType == CommandType) {
+    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write")
+  } else if (OTAMethodType == SLBOTAType && OTADataType == DataType) {
+    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse")
+  }
+
+}
+
+
 
