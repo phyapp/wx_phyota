@@ -5,6 +5,7 @@ export const CONNECT_TIME_OUT = 10000
 
 var bleConnectionCall: Function
 var bleScanCall: Function
+var bleReceiveDataCall : Function
 var isListenBleConnection: boolean = false
 var connectedArray: AnyArray = []
 
@@ -303,12 +304,20 @@ export const getBleDeviceCharacteristics = (deviceId: string, serviceId: string,
 }
 
 /**
+ * 每个页面可能需要设置自己收到数据后的处理方法
+ * @param call 处理蓝牙连接的回调方法。（可以多次修改）
+ */
+export const bleReceiveDataCallNotify = (call: Function) => {
+  bleReceiveDataCall = call
+}
+
+/**
  * 开启接收BLE数据功能，只有开启后才能监听设备特性值变化
  * basis : 设备基本信息
  * call: 回调函数
  */
 export const listenCharacteristicValueNotify = (deviceId: string, serviceId: string, characteristicId: string, bleReadyCall: Function, receiveDataCall: Function, errorCall?: Function) => {
-
+  bleReceiveDataCall = receiveDataCall
   wx.notifyBLECharacteristicValueChange({
     deviceId,
     serviceId,
@@ -318,7 +327,7 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
       console.log('开启特性值通信监听成功:' + res.errMsg)
       wx.onBLECharacteristicValueChange((characteristic) => {
         // console.log('收到特性值数据:' + ab2hex(characteristic.value))
-        receiveDataCall(ab2hex(characteristic.value))
+        bleReceiveDataCall(ab2hex(characteristic.value))
       })
       bleReadyCall()
     },

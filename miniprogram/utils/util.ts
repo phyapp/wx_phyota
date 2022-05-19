@@ -72,7 +72,7 @@ export const ab2hex = (buffer: ArrayBuffer) => {
  * hexString : 十六进制字符串
  */
 export const blueToothWriteValue = (hexString: string) => {
-  let decimal = hexToDecimal(hexString)
+  let decimal = hexToByteArray(hexString)
   return decimalToBinary(decimal, Math.ceil(hexString.length / 2))
 }
 
@@ -80,7 +80,7 @@ export const blueToothWriteValue = (hexString: string) => {
  * 十六进制字符串转Byte数组
  * hexString : 十六进制字符串
  */
-export const hexToDecimal = (hexString: string) => {
+export const hexToByteArray = (hexString: string) => {
   let array = []
   if (hexString && hexString.length > 0) {
     let length = hexString.length
@@ -108,3 +108,40 @@ export const decimalToBinary = (decimalArray: AnyArray, length: number) => {
   return buffer
 }
 
+/**
+ * 将数字类型，按照源数据和指定的长度，生成16进制字符串
+ * @param {number} original 
+ * @param {number} length 
+ * @return 16进制字符串
+ */
+export const ToHexFormat = ( original: number, length: number = 4 ) :string=>{
+  if (original == undefined) {
+    console.log("original 未定义")
+    return ""
+  }
+  var result = original.toString(16)
+  while (result.length < length) {
+    result = '0' + result
+  }
+  return result
+}
+
+
+export const crc16_CCITT = (str: string) => {
+  var crc = 0xFFFF
+  let length = str.length
+  for (let index = 0; index < length; index++) {
+    if (index % 2 === 1) {
+      let oneByte_16 = parseInt(str.substr(index - 1, 2),16)
+      crc ^= oneByte_16 << 8
+			for (var j = 0; j < 8; j++) {
+				crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1)
+			}
+    }
+  }
+	crc &= 0xffff
+	return crc.toString(16)
+}
+
+
+  

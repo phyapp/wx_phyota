@@ -1,14 +1,11 @@
-
-import { CommandType, handleGetMTUSize, handleWriteOTACommand, SLBOTAType } from "../../utils/blemanager"
-import { copyFileFromWXMessage, readDirHandler, readFileHandle } from "../../utils/filewxapi"
+import { copyFileFromWXMessage, readDirHandler } from "../../utils/filewxapi"
+import {  SLBSelectedFile } from "../../utils/slb_ota"
 import { message } from "../../utils/util"
 
 Page({
   data: {
     motto: '还未选择文件',
     fileList: [] as AnyArray,
-    otadata: [] as AnyArray,
-    otaindex: 0,
     deviceId: "" as any
   },
 
@@ -22,33 +19,10 @@ Page({
   selectFileTap(e: any) {
     let item = e.currentTarget.dataset.item
     message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
-      this.otaFileConvertToArray(item)
+      SLBSelectedFile(item, this.data.deviceId)
     }, true, "请确认")
   },
 
-  //选择一个文件进行升级后，将文件进行拆分组包
-  otaFileConvertToArray(item: string) {
-    readFileHandle(item, (data: string) => {
-      this.data.otadata = []
-      var contentindex = 0
-      const mtusize = handleGetMTUSize()
-      while (data.length > contentindex * mtusize) {
-        if (data.length > (contentindex + 1) * mtusize) {
-          this.data.otadata.push(data.slice(contentindex * mtusize, (contentindex + 1) * mtusize))
-        } else {
-          this.data.otadata.push(data.slice(contentindex * mtusize, data.length))
-        }
-        console.log(this.data.otadata[contentindex])
-        contentindex++
-      }
-      this.otastart()
-    })
-  },
-
-  //开始OTA流程
-  otastart() {             
-    handleWriteOTACommand("0120000100", this.data.deviceId, SLBOTAType, CommandType)
-  },
 
   //界面按钮事件，从会话框选择文件
   choiceFileTap() {

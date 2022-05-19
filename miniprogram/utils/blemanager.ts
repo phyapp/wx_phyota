@@ -3,7 +3,8 @@ import {
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
   bleScanStateNotify,
   closeBLEConnection,
-  handleWriteAction
+  handleWriteAction,
+  bleReceiveDataCallNotify
 } from './blewxapi'
 
 var app = getApp()
@@ -177,6 +178,14 @@ export const handleListenBLEConnection = (call: Function) => {
  */
 export const handleListenBLEScan = (call: Function) => {
   bleScanStateNotify(call)
+}
+
+/**
+ * 页面切换后，新页面监听蓝牙设备特性接收数据
+ * @param call 
+ */
+export const handleListenBLEReceiveData = (call: Function) => {
+  bleReceiveDataCallNotify(call)
 }
 
 /**
