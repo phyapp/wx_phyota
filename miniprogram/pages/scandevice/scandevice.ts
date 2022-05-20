@@ -19,7 +19,9 @@ Page({
    * 生命周期函数--监听页面加载
    */
   onLoad() {
+    //打开页面就开始扫描
     this.searchDevices()
+    //监听BLE扫描状态
     handleListenBLEScan((res: any) => {
       if (res.available && res.discovering) {
         this.data.isScaning = true
@@ -32,14 +34,18 @@ Page({
   },
 
   searchDevices() {
+    //扫描的设备是否重复上报
     let repeat = true
+    //监听扫描到的设备，将设备显示到界面上
     handleSearchDevice(repeat, (devices: AnyArray) => {
       for (var i = 0; i < devices.length; i++) {
         let item = devices[i]
+        //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
         if (!item.name && !item.localName) {
           continue
         }
         console.log(item.name + "," + item.localName + ",deviceId:" + item.deviceId + ", RSSI:" + item.RSSI)
+        //判断设备是否是第一次发现
         const index = this.data.deviceList.findIndex((oldItem) => {
           return oldItem.deviceId == item.deviceId
         })

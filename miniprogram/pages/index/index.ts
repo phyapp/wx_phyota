@@ -1,5 +1,5 @@
 import { copyFileFromWXMessage, readDirHandler } from "../../utils/filewxapi"
-import {  SLBSelectedFile } from "../../utils/slb_ota"
+import { SLBListenOTAComplete, SLBListenProgress, SLBSelectedFile } from "../../utils/slb_ota"
 import { message } from "../../utils/util"
 
 Page({
@@ -20,6 +20,14 @@ Page({
     let item = e.currentTarget.dataset.item
     message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
       SLBSelectedFile(item, this.data.deviceId)
+      SLBListenProgress((progressStr: string)=>{
+        this.setData({ motto: progressStr })
+      })
+      SLBListenOTAComplete(()=>{
+        message("收到固件端确认，升级成功",()=>{
+          wx.navigateBack()
+        })
+      })
     }, true, "请确认")
   },
 

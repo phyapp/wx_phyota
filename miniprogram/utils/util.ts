@@ -114,7 +114,7 @@ export const decimalToBinary = (decimalArray: AnyArray, length: number) => {
  * @param {number} length 
  * @return 16进制字符串
  */
-export const ToHexFormat = ( original: number, length: number = 4 ) :string=>{
+export const ToHexFormat = (original: number, length: number = 4): string => {
   if (original == undefined) {
     console.log("original 未定义")
     return ""
@@ -126,22 +126,42 @@ export const ToHexFormat = ( original: number, length: number = 4 ) :string=>{
   return result
 }
 
+/**
+ * 以字节为单位反转字符串
+ * @param originalStr 原始字符串
+ * @param length 反转后的字符串长度（必须是2的倍数）
+ * 例如：
+ * originalStr=“123456”，length=8,反转后的结果为 “56341200”
+ * originalStr=“123456”，length=6,反转后的结果为 “563412”
+ */
+export const reversalStr = (originalStr: string, length: number) => {
+  var result = ""
+  var tempStr = originalStr
+  while (tempStr.length < length) {
+    tempStr = "0"+tempStr
+  }
+  for (var i = 0; i < tempStr.length; i = i + 2) {
+    result = result + tempStr.slice(tempStr.length - i - 2, tempStr.length - i)
+  }
+  return result
+}
+
 
 export const crc16_CCITT = (str: string) => {
   var crc = 0xFFFF
   let length = str.length
   for (let index = 0; index < length; index++) {
     if (index % 2 === 1) {
-      let oneByte_16 = parseInt(str.substr(index - 1, 2),16)
+      let oneByte_16 = parseInt(str.substr(index - 1, 2), 16)
       crc ^= oneByte_16 << 8
-			for (var j = 0; j < 8; j++) {
-				crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1)
-			}
+      for (var j = 0; j < 8; j++) {
+        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1)
+      }
     }
   }
-	crc &= 0xffff
-	return crc.toString(16)
+  crc &= 0xffff
+  return crc.toString(16)
 }
 
 
-  
+
