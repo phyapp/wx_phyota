@@ -11,8 +11,9 @@ export const copyFileFromWXMessage = ( call: Function ) => {
     extension: ['hex16', 'bin'],
     success(res) {
       const myfile = res.tempFiles[0]
-      call(myfile)
-      copyFileToUserEnv(myfile.path, myfile.name)
+      copyFileToUserEnv(myfile.path, myfile.name,()=>{
+        call(myfile)
+      })
     }
   })
 }
