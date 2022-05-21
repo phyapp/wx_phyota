@@ -3,11 +3,11 @@ import { ab2hex, blueToothWriteValue } from './util'
 
 export const CONNECT_TIME_OUT = 10000
 
-var bleConnectionCall: Function
+var bleConnectionCall: Function 
 var bleScanCall: Function
-var bleReceiveDataCall : Function
-var isListenBleConnection: boolean = false
-var connectedArray: AnyArray = []
+var bleReceiveDataCall: Function
+var isListenBleConnection: boolean = false //蓝牙连接状态监听标志
+var connectedArray: AnyArray = [] //连接过和断开连接的数组
 
 /**
   * 获取蓝牙适配器状态，如果获取失败，则初始化蓝牙模块。如果获取成功，执行成功的回调！进一步判断是否需要执行scanCall。
@@ -81,8 +81,9 @@ export const bleScanStateNotify = (call: Function) => {
 /**
  * 开始搜索附近的蓝牙设备，如果已经有设备连接过，应该找出来，并关闭它。
  * （也可以根据需求，修改这个部分代码，让之前的蓝牙设备继续保持连接，但一定要控制同时连接的个数在10个以内，6~8个最佳）
- * @param repeat 
- * @param successCall 
+ * @param repeat 是否重复上报
+ * @param successCall 开启扫描成功
+ * @param bleAdapterFail 适配器异常回调
  */
 export const startScanBLEDevice = (repeat: boolean, successCall: Function, bleAdapterFail: Function) => {
   var scanCall = () => {
@@ -133,9 +134,9 @@ export const getConnectedDevices = (call: Function) => {
 }
 
 /**
- * 安卓端在扫描设备时需要获取定位权限
- * @param successCall 
- * @param errorCall 
+ * 安卓端在扫描设备时需要获取定位权限.如果没有开启位置功能，需要开启定位后重新开始扫描。
+ * @param successCall 成功获取到定位信息
+ * @param errorCall 未能获取到手机位置信息
  */
 export const checkLocation = (successCall: Function, errorCall: Function) => {
   wx.getLocation({
@@ -145,17 +146,6 @@ export const checkLocation = (successCall: Function, errorCall: Function) => {
     }, fail() {
       console.log('安卓端获取定位  失败')
       errorCall()
-      // wx.startLocationUpdate({
-      //   success: (res) => {
-      //     console.log('安卓端定位监听 成功:'+res.errMsg)
-      //     wx.stopLocationUpdate({
-      //       success:(res) => {
-      //         console.log("关闭定位监听："+res.errMsg)
-      //       }
-      //     })
-      //     successCall()
-      //   }
-      // })
     }
   })
 }
@@ -193,7 +183,7 @@ export const listenDeviceFound = (call: Function) => {
 }
 
 /**
- * 每个页面可能需要设置自己的处理方法
+ * 设置监听BLE设备连接状态回调。每个页面可能需要设置自己的处理方法。
  * @param call 处理蓝牙连接的回调方法。（可以多次修改）
  */
 export const bleConnectionStateNotify = (call: Function) => {
@@ -338,6 +328,10 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
   })
 }
 
+/**
+ * 关闭蓝牙连接
+ * @param deviceId 
+ */
 export const closeBLEConnection = (deviceId: string) => {
   wx.closeBLEConnection({
     deviceId,

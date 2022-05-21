@@ -62,6 +62,9 @@ Page({
     }, () => {
       message("请打开手机蓝牙!")
       this.setData({ scanState: "开始扫描" })
+    },() => {
+      //开启扫描成功
+      this.setData({ scanState: "停止扫描" })
     })
   },
 

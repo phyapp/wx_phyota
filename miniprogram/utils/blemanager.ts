@@ -1,10 +1,7 @@
 import {
   checkLocation, startScanBLEDevice, listenDeviceFound, connectionBleDevice, getBleDeviceServices,
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
-  bleScanStateNotify,
-  closeBLEConnection,
-  handleWriteAction,
-  bleReceiveDataCallNotify
+  bleScanStateNotify, closeBLEConnection, handleWriteAction, bleReceiveDataCallNotify
 } from './blewxapi'
 
 var app = getApp()
@@ -34,14 +31,14 @@ var mtusize = 20
  * @param localtionFail 获取定位出错时的回调处理
  * @param bleAdapterFail 蓝牙未打开时的回调处理
  */
-export const handleSearchDevice = (repeat: boolean, devicesCall: Function, localtionFail: Function, bleAdapterFail: Function) => {
+export const handleSearchDevice = (repeat: boolean, devicesCall: Function, localtionFail: Function, bleAdapterFail: Function, startScanCall: Function) => {
   if (isAndroid === false) {
     console.log('iOS端设备')
-    searchDeviceCommon(repeat, devicesCall, bleAdapterFail)
+    searchDeviceCommon(repeat, devicesCall, bleAdapterFail, startScanCall)
   } else {
     checkLocation(() => {
       console.log('安卓端设备，获取定位  成功')
-      searchDeviceCommon(repeat, devicesCall, bleAdapterFail)
+      searchDeviceCommon(repeat, devicesCall, bleAdapterFail, startScanCall)
     }, () => {
       console.log('安卓端设备，获取定位  失败')
       localtionFail()
@@ -55,9 +52,10 @@ export const handleSearchDevice = (repeat: boolean, devicesCall: Function, local
  * @param devicesCall 
  * @param bleAdapterFail 
  */
-const searchDeviceCommon = (repeat: boolean, devicesCall: Function, bleAdapterFail: Function) => {
+const searchDeviceCommon = (repeat: boolean, devicesCall: Function, bleAdapterFail: Function, startScanCall: Function) => {
   startScanBLEDevice(repeat, () => {
     console.log("开启扫描成功")
+    startScanCall()
     listenDeviceFound(devicesCall)
   }, bleAdapterFail)
 }
