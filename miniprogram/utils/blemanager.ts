@@ -1,7 +1,7 @@
 import {
   checkLocation, startScanBLEDevice, listenDeviceFound, connectionBleDevice, getBleDeviceServices,
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
-  bleScanStateNotify, closeBLEConnection, handleWriteAction, bleReceiveDataCallNotify
+  bleScanStateNotify, closeBLEConnection, handleWriteAction, bleReceiveDataCallNotify, readCharacteristic
 } from './blewxapi'
 
 var app = getApp()
@@ -12,8 +12,14 @@ export const SLB_WRITECharacteristic_ID = '0000FED5-0000-1000-8000-00805F9B34FB'
 export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
 export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB'
 
+
 export const SBH_APP_SERVICE_UUID = "0000FF01-0000-1000-8000-00805F9B34FB"
 export const SBH_APP_WRITE_UUID = "0000FF02-0000-1000-8000-00805F9B34FB"
+
+//获取MAC地址
+export const SERVICE_DEVICE_INFO = "0000180A-0000-1000-8000-00805F9B34FB"
+export const MAC_READ_CHARACTERISTIC = "00002A23-0000-1000-8000-00805F9B34FB"
+
 export const SBH_OTA_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_WRITE_Characteristic = "5833FF02-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF123"
@@ -92,14 +98,18 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
           handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
-        }else if(item.uuid.indexOf(SBH_APP_SERVICE_UUID) !== -1){
-          console.log("Single Bank OTA")
-          handleSBHApp(deviceId, item,  bleReady, characteristicFail)
-          return
-        }else if(item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1){
+        }
+        // else if(item.uuid.indexOf(SBH_APP_SERVICE_UUID) !== -1){
+        //   console.log("Single Bank APP")
+        //   handleSBHApp(deviceId, item,  bleReady, characteristicFail)
+        //   return
+        // }
+        else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
           console.log("Single Bank OTA")
           handleSBHOTA(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
+        } else if (item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1) {
+          handleSBHDeviceInfo(deviceId, item, receiveDataCall, characteristicFail)
         }
       }
       if (serviceFail != undefined) serviceFail()
@@ -159,13 +169,39 @@ const handleSBHApp = (deviceId: string, item: any, bleReady: Function, character
       if (characteritem.uuid == SBH_APP_WRITE_UUID) {
         console.log("找到SBH App 发送数据特性!")
         characterFlag |= 1
-      } 
+      }
     }
     if (characterFlag == 1) {
       console.log("所有SBH App特性都OK!")
       bleReady()
     } else {
       console.log("SBH App特性异常，未能找到所有特性!")
+    }
+  }, characteristicFail)
+}
+
+/**
+ * 处理设备信息
+ * @param deviceId 
+ * @param item 
+ * @param receiveDataCall 
+ * @param bleReady 
+ * @param characteristicFail 
+ */
+const handleSBHDeviceInfo = (deviceId: string, item: any, receiveDataCall: Function, characteristicFail?: Function) => {
+  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+    var characterFlag = 0
+    for (let i = 0; i < characteristics.length; i++) {
+      let characteritem = characteristics[i]
+      if (characteritem.uuid == MAC_READ_CHARACTERISTIC) {
+        console.log("找到SBH 设备特性!")
+        characterFlag |= 1
+      } 
+    }
+    if (characterFlag == 1) {
+      readCharacteristic(deviceId, item.uuid, MAC_READ_CHARACTERISTIC, receiveDataCall)
+    } else {
+      console.log("SBH 设备特性异常!")
     }
   }, characteristicFail)
 }
@@ -197,7 +233,7 @@ const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bl
     if (characterFlag == 7) {
       console.log("所有SBH OTA特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
+      listenCharacteristicValueNotify(deviceId, item.uuid, SBH_OTA_NOTIFY_Characteristic, bleReady, receiveDataCall)
     } else {
       console.log("SBH OTA特性异常，未能找到所有特性!")
     }

@@ -3,7 +3,7 @@ import { ab2hex, blueToothWriteValue } from './util'
 
 export const CONNECT_TIME_OUT = 10000
 
-var bleConnectionCall: Function 
+var bleConnectionCall: Function
 var bleScanCall: Function
 var bleReceiveDataCall: Function
 var isListenBleConnection: boolean = false //蓝牙连接状态监听标志
@@ -325,6 +325,23 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
     fail: (res) => {
       console.log("开启特征值监听失败：" + res.errCode)
       if (errorCall != undefined) errorCall()
+    }
+  })
+}
+
+export const readCharacteristic = (deviceId: string, serviceId: string, characteristicId: string, receiveDataCall: Function) => {
+  // 必须在这里的回调才能获取
+  wx.onBLECharacteristicValueChange(function (characteristic) {
+    console.log('read characteristic value comed:', characteristic)
+    receiveDataCall(characteristic)
+  })
+
+  wx.readBLECharacteristicValue({
+    deviceId,
+    serviceId,
+    characteristicId,
+    success(res) {
+      console.log('readBLECharacteristicValue:', res.errCode)
     }
   })
 }
