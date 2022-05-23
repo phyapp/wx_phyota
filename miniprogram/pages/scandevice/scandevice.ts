@@ -34,10 +34,12 @@ Page({
   },
 
   searchDevices() {
+    var {deviceList} = this.data
     //扫描的设备是否重复上报
     let repeat = true
     //监听扫描到的设备，将设备显示到界面上
     handleSearchDevice(repeat, (devices: AnyArray) => {
+      var date = new Date().getTime()
       for (var i = 0; i < devices.length; i++) {
         let item = devices[i]
         //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
@@ -46,16 +48,26 @@ Page({
         }
         console.log(item.name + "," + item.localName + ",deviceId:" + item.deviceId + ", RSSI:" + item.RSSI)
         //判断设备是否是第一次发现
-        const index = this.data.deviceList.findIndex((oldItem) => {
+        const index = deviceList.findIndex((oldItem) => {
           return oldItem.deviceId == item.deviceId
         })
+        item.date = date
         if (index == -1) {
-          this.data.deviceList.push(item)
+          deviceList.push(item)
         } else {
-          this.data.deviceList[index] = item
+          deviceList[index] = item
         }
       }
-      this.setData({ deviceList: this.data.deviceList })
+      deviceList = deviceList.filter(item =>
+        date - item.date < 5000
+      )
+
+      deviceList = deviceList.sort((obj1, obj2)=>{
+        var v1 = obj1.RSSI
+        var v2 = obj2.RSSI
+        return v2-v1
+      })
+      this.setData({ deviceList })
     }, () => {
       message("请打开定位功能!")
       this.setData({ scanState: "开始扫描" })

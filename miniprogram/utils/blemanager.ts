@@ -12,7 +12,12 @@ export const SLB_WRITECharacteristic_ID = '0000FED5-0000-1000-8000-00805F9B34FB'
 export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
 export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB'
 
-export const SBH_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
+export const SBH_APP_SERVICE_UUID = "0000FF01-0000-1000-8000-00805F9B34FB"
+export const SBH_APP_WRITE_UUID = "0000FF02-0000-1000-8000-00805F9B34FB"
+export const SBH_OTA_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
+export const SBH_OTA_WRITE_Characteristic = "5833FF02-9B8B-5191-6142-22A4536EF123"
+export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF123"
+export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF123"
 
 /*--------- OTAMethodType ------*/
 export const SLBOTAType = 0
@@ -87,11 +92,15 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
           handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
+        }else if(item.uuid.indexOf(SBH_APP_SERVICE_UUID) !== -1){
+          console.log("Single Bank OTA")
+          handleSBHApp(deviceId, item,  bleReady, characteristicFail)
+          return
+        }else if(item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1){
+          console.log("Single Bank OTA")
+          handleSBHOTA(deviceId, item, receiveDataCall, bleReady, characteristicFail)
+          return
         }
-        // else if(item.uuid.indexOf(SBH_SERVICE_UUID) !== -1){
-        //   console.log("Single Bank OTA")
-        //   return
-        // }
       }
       if (serviceFail != undefined) serviceFail()
       closeBLEConnection(deviceId)
@@ -130,6 +139,67 @@ const handleSLBCharacteristics = (deviceId: string, item: any, receiveDataCall: 
       listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
     } else {
       console.log("SLB特性异常，未能找到所有特性!")
+    }
+  }, characteristicFail)
+}
+
+/**
+ * SBH App 模式下特性处理
+ * @param deviceId 
+ * @param item 
+ * @param receiveDataCall 
+ * @param bleReady 
+ * @param characteristicFail 
+ */
+const handleSBHApp = (deviceId: string, item: any, bleReady: Function, characteristicFail?: Function) => {
+  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+    var characterFlag = 0
+    for (let i = 0; i < characteristics.length; i++) {
+      let characteritem = characteristics[i]
+      if (characteritem.uuid == SBH_APP_WRITE_UUID) {
+        console.log("找到SBH App 发送数据特性!")
+        characterFlag |= 1
+      } 
+    }
+    if (characterFlag == 1) {
+      console.log("所有SBH App特性都OK!")
+      bleReady()
+    } else {
+      console.log("SBH App特性异常，未能找到所有特性!")
+    }
+  }, characteristicFail)
+}
+
+/**
+ * SBH OTA模式下特性处理
+ * @param deviceId 
+ * @param item 
+ * @param receiveDataCall 
+ * @param bleReady 
+ * @param characteristicFail 
+ */
+const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bleReady: Function, characteristicFail?: Function) => {
+  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+    var characterFlag = 0
+    for (let i = 0; i < characteristics.length; i++) {
+      let characteritem = characteristics[i]
+      if (characteritem.uuid == SBH_OTA_NOTIFY_Characteristic) {
+        console.log("找到SBH OTA接收数据特性!")
+        characterFlag |= 1
+      } else if (characteritem.uuid == SBH_OTA_WRITE_Characteristic) {
+        characterFlag |= (1 << 1)
+        console.log("找到SBH OTA指令写特性!")
+      } else if (characteritem.uuid == SBH_OTA_WRITE_WithNoResponse) {
+        characterFlag |= (1 << 2)
+        console.log("找到SBH OTA数据传输特性!")
+      }
+    }
+    if (characterFlag == 7) {
+      console.log("所有SBH OTA特性都OK!")
+      handleMTUSize(deviceId)
+      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
+    } else {
+      console.log("SBH OTA特性异常，未能找到所有特性!")
     }
   }, characteristicFail)
 }
