@@ -1,5 +1,7 @@
 
-import { ab2hex, blueToothWriteValue } from './util'
+import { MAC_READ_CHARACTERISTIC } from './blemanager'
+import { readAppMAC } from './sbh_ota'
+import { ab2hex, blueToothWriteValue, getMACFromReadCharacteristic } from './util'
 
 export const CONNECT_TIME_OUT = 10000
 
@@ -329,11 +331,13 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
   })
 }
 
-export const readCharacteristic = (deviceId: string, serviceId: string, characteristicId: string, receiveDataCall: Function) => {
+export const readCharacteristic = (deviceId: string, serviceId: string, characteristicId: string) => {
   // 必须在这里的回调才能获取
   wx.onBLECharacteristicValueChange(function (characteristic) {
-    console.log('read characteristic value comed:', characteristic)
-    receiveDataCall(characteristic)
+    if (characteristic.characteristicId == MAC_READ_CHARACTERISTIC) {
+      console.log('read characteristic value comed:', getMACFromReadCharacteristic(characteristic.value))
+      readAppMAC(getMACFromReadCharacteristic(characteristic.value)!)
+    }
   })
 
   wx.readBLECharacteristicValue({
@@ -341,7 +345,7 @@ export const readCharacteristic = (deviceId: string, serviceId: string, characte
     serviceId,
     characteristicId,
     success(res) {
-      console.log('readBLECharacteristicValue:', res.errCode)
+      console.log('readBLECharacteristicValue:', res.errMsg)
     }
   })
 }

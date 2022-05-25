@@ -6,12 +6,14 @@ Page({
   data: {
     motto: '还未选择文件',
     fileList: [] as AnyArray,
-    deviceId: "" as any
+    deviceId: "" as any,
+    type: 0
   },
 
   onLoad(options) {
     if (options.deviceId == undefined) wx.navigateBack()
     this.data.deviceId = options.deviceId
+    if (options.type != undefined) this.data.type = parseInt(options.type)
     this.readFileTap()
   },
 
@@ -19,15 +21,30 @@ Page({
   selectFileTap(e: any) {
     let item = e.currentTarget.dataset.item
     message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
-      SLBSelectedFile(item, this.data.deviceId)
-      SLBListenProgress((progressStr: string)=>{
-        this.setData({ motto: progressStr })
-      })
-      SLBListenOTAComplete(()=>{
-        message("收到固件端确认，升级成功",()=>{
-          wx.navigateBack()
+      if (this.data.type == 0 && item.endsWith(".bin")) {
+        SLBSelectedFile(item, this.data.deviceId)
+        SLBListenProgress((progressStr: string) => {
+          this.setData({ motto: progressStr })
         })
-      })
+        SLBListenOTAComplete(() => {
+          message("收到固件端确认，升级成功", () => {
+            wx.navigateBack()
+          })
+        })
+      } else if (this.data.type == 1 && (item.endsWith("hex") || item.endsWith("hex16"))) {
+        console.log("Single Band OTA 模式")
+
+      } else if (this.data.type == 2 && (item.endsWith("hex") || item.endsWith("hex16"))) {
+        console.log("Single Band App 模式")
+        
+      } else if (item.endsWith("hexe16") && (this.data.type == 1)) {
+        console.log("加密模式 App模式")
+      } else if (item.endsWith("hexe16") && (this.data.type == 2)) {
+        console.log("加密模式 OTA模式")
+      } else {
+        message("升级方式与文件格式未支持！")
+      }
+
     }, true, "请确认")
   },
 
@@ -46,7 +63,7 @@ Page({
   readFileTap() {
     var i = 0, file;
     this.data.fileList = []
-    readDirHandler(`${wx.env.USER_DATA_PATH}`, (readfiles: AnyArray) => {
+    readDirHandler((readfiles: AnyArray) => {
       if (readfiles.length == 0) { //如果没有保存的文件
         console.log("用户空间没有数据!")
       } else {

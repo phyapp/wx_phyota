@@ -28,6 +28,8 @@ export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF12
 /*--------- OTAMethodType ------*/
 export const SLBOTAType = 0
 export const SBHOTAType = 1
+export const SBHAPPType = 2
+export const SecurityOTA = 3
 /*--------- OTADataType ------*/
 export const CommandType = 0
 export const DataType = 1
@@ -94,22 +96,21 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
     getBleDeviceServices(deviceId, (services: AnyArray) => {
       //发现服务成功
       for (let item of services) {
-        console.log("服务：" + item.uuid)
+        console.log("服务===：" + item.uuid)
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
           handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
-        }
-        // else if(item.uuid.indexOf(SBH_APP_SERVICE_UUID) !== -1){
-        //   console.log("Single Bank APP")
-        //   handleSBHApp(deviceId, item,  bleReady, characteristicFail)
-        //   return
-        // }
-        else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
-          console.log("Single Bank OTA")
+        } else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
+          console.log("Single Bank OTA~")
           handleSBHOTA(deviceId, item, receiveDataCall, bleReady, characteristicFail)
+          const index = services.findIndex((item) => {
+            return item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1
+          })
+          if (index !== -1) {
+            console.log("找到SBH 设备特性~")
+            handleSBHDeviceInfo(deviceId, SERVICE_DEVICE_INFO)
+          }
           return
-        } else if (item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1) {
-          handleSBHDeviceInfo(deviceId, item, receiveDataCall, characteristicFail)
         }
       }
       if (serviceFail != undefined) serviceFail()
@@ -140,42 +141,16 @@ const handleSLBCharacteristics = (deviceId: string, item: any, receiveDataCall: 
       } else if (characteritem.uuid == SLB_WRITEWithNoRsp_ID) {
         characterFlag |= (1 << 2)
         console.log("找到SLB OTA数据传输特性!")
-
       }
     }
     if (characterFlag == 7) {
       console.log("所有SLB特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, bleReady, receiveDataCall)
+      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, () => {
+        bleReady(SLBOTAType)
+      }, receiveDataCall)
     } else {
       console.log("SLB特性异常，未能找到所有特性!")
-    }
-  }, characteristicFail)
-}
-
-/**
- * SBH App 模式下特性处理
- * @param deviceId 
- * @param item 
- * @param receiveDataCall 
- * @param bleReady 
- * @param characteristicFail 
- */
-const handleSBHApp = (deviceId: string, item: any, bleReady: Function, characteristicFail?: Function) => {
-  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
-    var characterFlag = 0
-    for (let i = 0; i < characteristics.length; i++) {
-      let characteritem = characteristics[i]
-      if (characteritem.uuid == SBH_APP_WRITE_UUID) {
-        console.log("找到SBH App 发送数据特性!")
-        characterFlag |= 1
-      }
-    }
-    if (characterFlag == 1) {
-      console.log("所有SBH App特性都OK!")
-      bleReady()
-    } else {
-      console.log("SBH App特性异常，未能找到所有特性!")
     }
   }, characteristicFail)
 }
@@ -188,22 +163,22 @@ const handleSBHApp = (deviceId: string, item: any, bleReady: Function, character
  * @param bleReady 
  * @param characteristicFail 
  */
-const handleSBHDeviceInfo = (deviceId: string, item: any, receiveDataCall: Function, characteristicFail?: Function) => {
-  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+const handleSBHDeviceInfo = (deviceId: string, item: any) => {
+  getBleDeviceCharacteristics(deviceId, item, (characteristics: AnyArray) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
       if (characteritem.uuid == MAC_READ_CHARACTERISTIC) {
         console.log("找到SBH 设备特性!")
         characterFlag |= 1
-      } 
+      }
     }
     if (characterFlag == 1) {
-      readCharacteristic(deviceId, item.uuid, MAC_READ_CHARACTERISTIC, receiveDataCall)
+      readCharacteristic(deviceId, item, MAC_READ_CHARACTERISTIC)
     } else {
-      console.log("SBH 设备特性异常!")
+      console.log("SBH 设备特性异常，无法获取MAC地址!")
     }
-  }, characteristicFail)
+  })
 }
 
 /**
@@ -230,10 +205,15 @@ const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bl
         console.log("找到SBH OTA数据传输特性!")
       }
     }
-    if (characterFlag == 7) {
+    if (characterFlag == 3) {
+      console.log("所有SBH App模式!")
+      bleReady(SBHAPPType)
+    } else if (characterFlag == 7) {
       console.log("所有SBH OTA特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item.uuid, SBH_OTA_NOTIFY_Characteristic, bleReady, receiveDataCall)
+      listenCharacteristicValueNotify(deviceId, item.uuid, SBH_OTA_NOTIFY_Characteristic, () => {
+        bleReady(SBHOTAType)
+      }, receiveDataCall)
     } else {
       console.log("SBH OTA特性异常，未能找到所有特性!")
     }
@@ -246,7 +226,6 @@ const handleMTUSize = (deviceId: string) => {
       console.log('蓝牙MTU发生变化, mtu is', result.mtu)
       mtusize = result.mtu - 3//安卓中mtu需要减3
     })
-
     wx.setBLEMTU({
       deviceId: deviceId,
       mtu: 512,

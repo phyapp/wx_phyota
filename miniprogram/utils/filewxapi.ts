@@ -8,7 +8,7 @@ export const copyFileFromWXMessage = ( call: Function ) => {
   wx.chooseMessageFile({
     count: 1,
     type: 'file',
-    extension: ['hex16', 'bin'],
+    extension: ['hex16', 'hex', 'bin'],
     success(res) {
       const myfile = res.tempFiles[0]
       copyFileToUserEnv(myfile.path, myfile.name,()=>{
@@ -33,10 +33,10 @@ export const copyFileToUserEnv = (path: string, name: string, successCall?: Func
   })
 }
 
-export const readDirHandler =  ( path: string, successCall: Function, readfail?: Function ) => {
+export const readDirHandler =  (  successCall: Function, readfail?: Function ) => {
   var fs = wx.getFileSystemManager()
   fs.readdir({
-    dirPath: path,
+    dirPath: `${wx.env.USER_DATA_PATH}`,
     success(res) {
       successCall(res.files)
     },

@@ -20,7 +20,7 @@
   <view class="item" data-item="{{item}}">
     <view style="display: flex;flex-direction: column;justify-content: center;align-items: flex-start;">
       <text style='font-size: 16px;'>{{item.name}}</text>
-      <text style='font-size: 12px;'>{{item.deviceId}}</text>
+      <text style='font-size: 12px;'>{{item.mac == undefined ? item.deviceId : item.mac}}</text>
     </view>
     <text style='font-size: 14px;'>{{item.RSSI}}</text>
   </view>

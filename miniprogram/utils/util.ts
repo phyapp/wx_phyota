@@ -56,6 +56,22 @@ export const loading = (bool = true, title = "数据加载中...", mask = true) 
 }
 
 
+export const getMACFromAdvertisData = (advertisData: ArrayBuffer):string|undefined => {
+  let str = ab2hex(advertisData)
+  if(str.length < 16)return undefined
+  var mac = str.slice(14,16)+":"+str.slice(12,14)+":"+str.slice(10,12)
+  +":"+str.slice(8,10)+":"+str.slice(6,8)+":"+str.slice(4,6)
+  return mac.toUpperCase()
+}
+
+export const getMACFromReadCharacteristic = (advertisData: ArrayBuffer):string|undefined => {
+  let str = ab2hex(advertisData)
+  if(str.length < 16)return undefined
+  var mac = str.slice(14,16)+":"+str.slice(12,14)+":"+str.slice(10,12)
+  +":"+str.slice(4,6)+":"+str.slice(2,4)+":"+str.slice(0,2)
+  return mac.toUpperCase()
+}
+
 /**
  * ArrayBuffer转十六进制字符
  */

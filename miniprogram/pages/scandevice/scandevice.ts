@@ -2,7 +2,7 @@
 import {
   handleConnectionBleDevice, handleSearchDevice, handleStopScanBleDevices, handleListenBLEScan
 } from "../../utils/blemanager"
-import { loading, message } from "../../utils/util"
+import { getMACFromAdvertisData, loading, message } from "../../utils/util"
 
 Page({
 
@@ -34,50 +34,57 @@ Page({
   },
 
   searchDevices() {
-    var {deviceList} = this.data
     //扫描的设备是否重复上报
     let repeat = true
     //监听扫描到的设备，将设备显示到界面上
-    handleSearchDevice(repeat, (devices: AnyArray) => {
-      var date = new Date().getTime()
-      for (var i = 0; i < devices.length; i++) {
-        let item = devices[i]
-        //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
-        if (!item.name && !item.localName) {
-          continue
-        }
-        console.log(item.name + "," + item.localName + ",deviceId:" + item.deviceId + ", RSSI:" + item.RSSI)
-        //判断设备是否是第一次发现
-        const index = deviceList.findIndex((oldItem) => {
-          return oldItem.deviceId == item.deviceId
-        })
-        item.date = date
-        if (index == -1) {
-          deviceList.push(item)
-        } else {
-          deviceList[index] = item
-        }
-      }
-      deviceList = deviceList.filter(item =>
-        date - item.date < 5000
-      )
-
-      deviceList = deviceList.sort((obj1, obj2)=>{
-        var v1 = obj1.RSSI
-        var v2 = obj2.RSSI
-        return v2-v1
-      })
-      this.setData({ deviceList })
-    }, () => {
+    handleSearchDevice(repeat, this.handleScanedDevice, () => {
       message("请打开定位功能!")
       this.setData({ scanState: "开始扫描" })
     }, () => {
       message("请打开手机蓝牙!")
       this.setData({ scanState: "开始扫描" })
-    },() => {
+    }, () => {
       //开启扫描成功
       this.setData({ scanState: "停止扫描" })
     })
+  },
+
+  handleScanedDevice(devices: AnyArray) {
+    var { deviceList } = this.data
+    var date = new Date().getTime()
+    for (var i = 0; i < devices.length; i++) {
+      let item = devices[i]
+      //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
+      if (!item.name && !item.localName) {
+        continue
+      }
+      console.log(item.name + "," + item.localName + ",deviceId:" + item.deviceId + ", RSSI:" + item.RSSI)
+      //判断设备是否是第一次发现
+      const index = deviceList.findIndex((oldItem) => {
+        return oldItem.deviceId == item.deviceId
+      })
+      if(item.advertisData != undefined){
+        item.mac = getMACFromAdvertisData(item.advertisData) 
+        console.log("设备MAC地址是："+item.mac)
+      }
+      item.date = date
+      if (index == -1) {
+        deviceList.push(item)
+      } else {
+        deviceList[index] = item
+      }
+    }
+    deviceList = deviceList.filter(item =>
+      date - item.date < 5000
+    )
+
+    deviceList = deviceList.sort((obj1, obj2) => {
+      var v1 = obj1.RSSI
+      var v2 = obj2.RSSI
+      return v2 - v1
+    })
+    this.setData({ deviceList })
+
   },
 
   startOrStopScanTap() {
@@ -94,11 +101,11 @@ Page({
     loading(true, "蓝牙连接中...")
     handleConnectionBleDevice(item.deviceId, (data: string) => {
       console.log("收到数据：" + data)
-    }, () => {
+    }, (type: number) => {
       console.log("蓝牙双向通道已就绪！")
       loading(false)
       wx.navigateTo({
-        url: '../index/index?deviceId=' + item.deviceId,
+        url: '../index/index?deviceId=' + item.deviceId+"+&type="+type,
       })
     }, () => {
       console.log("连接失败！")
