@@ -1,5 +1,5 @@
 import { CommandType, DataType, handleGetMTUSize, handleListenBLEReceiveData, handleWriteOTACommand, SLBOTAType } from "./blemanager"
-import { readFileHandle } from "./filewxapi"
+import { readSLBFileHandle } from "./filewxapi"
 import { ToHexFormat, crc16_CCITT, message, reversalStr } from "./util"
 
 const MESG_HDER_SIZE = 4
@@ -47,7 +47,7 @@ export const SLBListenOTAComplete = (call: Function) => {
 // export const SLB
 const SLBRequestOTAStart = () => {
   otaindex = 0
-  readFileHandle(path, (data: string) => {
+  readSLBFileHandle(path, (data: string) => {
     otadataArr = []
     var contentindex = 0
     const mtusize = (handleGetMTUSize() - 4) * 2  //mtu是字节，这里是字符串，2倍关系

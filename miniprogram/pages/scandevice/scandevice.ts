@@ -2,6 +2,7 @@
 import {
   handleConnectionBleDevice, handleSearchDevice, handleStopScanBleDevices, handleListenBLEScan
 } from "../../utils/blemanager"
+import { readAppMAC } from "../../utils/sbh_ota"
 import { getMACFromAdvertisData, loading, message } from "../../utils/util"
 
 Page({
@@ -100,12 +101,13 @@ Page({
     let item = e.currentTarget.dataset.item
     loading(true, "蓝牙连接中...")
     handleConnectionBleDevice(item.deviceId, (data: string) => {
-      console.log("收到数据：" + data)
+      console.log("收到数据1：" + data)
     }, (type: number) => {
       console.log("蓝牙双向通道已就绪！")
+      if(type != 0 && item.mac != undefined)readAppMAC(item.mac)
       loading(false)
       wx.navigateTo({
-        url: '../index/index?deviceId=' + item.deviceId+"+&type="+type,
+        url: '../index/index?deviceId=' + item.deviceId+"&type="+type,
       })
     }, () => {
       console.log("连接失败！")

@@ -286,11 +286,11 @@ export const getBleDeviceCharacteristics = (deviceId: string, serviceId: string,
     deviceId: deviceId,
     serviceId: serviceId,
     success: (res) => {
-      console.log("获取特性成功：" + res.errMsg)
+      console.log("由服务获取特性成功：" + res.errMsg)
       let characteristics = res.characteristics
       successCall(characteristics)
     }, fail: (res) => {
-      console.log(serviceId + "获取特性失败:" + res.errCode + "  " + res.errMsg)
+      console.log(serviceId + "由服务获取特性失败:" + res.errCode + "  " + res.errMsg)
       if (errorCall != undefined) errorCall()
     }
   })
@@ -335,7 +335,7 @@ export const readCharacteristic = (deviceId: string, serviceId: string, characte
   // 必须在这里的回调才能获取
   wx.onBLECharacteristicValueChange(function (characteristic) {
     if (characteristic.characteristicId == MAC_READ_CHARACTERISTIC) {
-      console.log('read characteristic value comed:', getMACFromReadCharacteristic(characteristic.value))
+      console.log('读取特性获取MAC值:', getMACFromReadCharacteristic(characteristic.value))
       readAppMAC(getMACFromReadCharacteristic(characteristic.value)!)
     }
   })

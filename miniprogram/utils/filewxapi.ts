@@ -4,14 +4,14 @@
  * 从微信会话框中选择升级文件，默认将文件拷贝到升级
  * @param call 
  */
-export const copyFileFromWXMessage = ( call: Function ) => {
+export const copyFileFromWXMessage = (call: Function) => {
   wx.chooseMessageFile({
     count: 1,
     type: 'file',
     extension: ['hex16', 'hex', 'bin'],
     success(res) {
       const myfile = res.tempFiles[0]
-      copyFileToUserEnv(myfile.path, myfile.name,()=>{
+      copyFileToUserEnv(myfile.path, myfile.name, () => {
         call(myfile)
       })
     }
@@ -25,15 +25,15 @@ export const copyFileToUserEnv = (path: string, name: string, successCall?: Func
     destPath: `${wx.env.USER_DATA_PATH}/` + name,
     success(res) {
       console.log(res)
-      if(successCall != undefined)successCall()
-    },fail(res) {
+      if (successCall != undefined) successCall()
+    }, fail(res) {
       console.log(res.errMsg)
-      if(copyfail != undefined)copyfail()
+      if (copyfail != undefined) copyfail()
     }
   })
 }
 
-export const readDirHandler =  (  successCall: Function, readfail?: Function ) => {
+export const readDirHandler = (successCall: Function, readfail?: Function) => {
   var fs = wx.getFileSystemManager()
   fs.readdir({
     dirPath: `${wx.env.USER_DATA_PATH}`,
@@ -42,16 +42,24 @@ export const readDirHandler =  (  successCall: Function, readfail?: Function ) =
     },
     fail(err) {
       console.log('fail', err.errMsg)
-      if(readfail != undefined)readfail()
+      if (readfail != undefined) readfail()
     }
   })
 }
 
-export const readFileHandle = ( file: string, successCall: Function) => {
+export const readSLBFileHandle = (file: string, successCall: Function) => {
+  readFileDetail(file, 'hex', successCall)
+}
+
+export const readSBHFileHandle = (file: string, successCall: Function) => {
+  readFileDetail(file, 'utf8', successCall)
+}
+
+const readFileDetail = (file: string, encoding: any, successCall: Function) => {
   var fs = wx.getFileSystemManager()
   fs.readFile({
     filePath: `${wx.env.USER_DATA_PATH}/` + file,
-    encoding: 'hex', //hex16要用utf8,bin要用hex
+    encoding, //hex16要用utf8,bin要用hex
     position: 0,
     success(res) {
       successCall(res.data)

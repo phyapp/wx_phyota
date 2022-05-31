@@ -35,7 +35,7 @@ export const CommandType = 0
 export const DataType = 1
 
 
-var mtusize = 20
+var mtusize = 0
 
 /**
  * 扫描蓝牙设备
@@ -107,7 +107,7 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
             return item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1
           })
           if (index !== -1) {
-            console.log("找到SBH 设备特性~")
+            console.log("找到SBH 设备服务~")
             handleSBHDeviceInfo(deviceId, SERVICE_DEVICE_INFO)
           }
           return
@@ -239,9 +239,11 @@ const handleMTUSize = (deviceId: string) => {
   } else {
     wx.getBLEMTU({
       deviceId,
-      writeType: "writeNoResponse",
       success(res) {
+        console.log("获取MTU成功：" + res.mtu)
         mtusize = res.mtu //iOS中mtu不用减3
+      }, fail(err) {
+        console.log("获取MTU失败：" + err.errMsg)
       }
     })
   }
@@ -289,6 +291,12 @@ export const handleWriteOTACommand = (value: string, deviceId: string, OTAMethod
     handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write")
   } else if (OTAMethodType == SLBOTAType && OTADataType == DataType) {
     handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse")
+  } else if (OTAMethodType == SBHAPPType && OTADataType == CommandType) {
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+  } else if (OTAMethodType == SBHOTAType && OTADataType == CommandType) {
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+  } else if (OTAMethodType == SBHOTAType && OTADataType == DataType) {
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse")
   }
 
 }

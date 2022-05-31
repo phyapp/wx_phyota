@@ -56,19 +56,19 @@ export const loading = (bool = true, title = "数据加载中...", mask = true) 
 }
 
 
-export const getMACFromAdvertisData = (advertisData: ArrayBuffer):string|undefined => {
+export const getMACFromAdvertisData = (advertisData: ArrayBuffer): string | undefined => {
   let str = ab2hex(advertisData)
-  if(str.length < 16)return undefined
-  var mac = str.slice(14,16)+":"+str.slice(12,14)+":"+str.slice(10,12)
-  +":"+str.slice(8,10)+":"+str.slice(6,8)+":"+str.slice(4,6)
+  if (str.length < 16) return undefined
+  var mac = str.slice(14, 16) + ":" + str.slice(12, 14) + ":" + str.slice(10, 12)
+    + ":" + str.slice(8, 10) + ":" + str.slice(6, 8) + ":" + str.slice(4, 6)
   return mac.toUpperCase()
 }
 
-export const getMACFromReadCharacteristic = (advertisData: ArrayBuffer):string|undefined => {
+export const getMACFromReadCharacteristic = (advertisData: ArrayBuffer): string | undefined => {
   let str = ab2hex(advertisData)
-  if(str.length < 16)return undefined
-  var mac = str.slice(14,16)+":"+str.slice(12,14)+":"+str.slice(10,12)
-  +":"+str.slice(4,6)+":"+str.slice(2,4)+":"+str.slice(0,2)
+  if (str.length < 16) return undefined
+  var mac = str.slice(14, 16) + ":" + str.slice(12, 14) + ":" + str.slice(10, 12)
+    + ":" + str.slice(4, 6) + ":" + str.slice(2, 4) + ":" + str.slice(0, 2)
   return mac.toUpperCase()
 }
 
@@ -154,7 +154,7 @@ export const reversalStr = (originalStr: string, length: number) => {
   var result = ""
   var tempStr = originalStr
   while (tempStr.length < length) {
-    tempStr = "0"+tempStr
+    tempStr = "0" + tempStr
   }
   for (var i = 0; i < tempStr.length; i = i + 2) {
     result = result + tempStr.slice(tempStr.length - i - 2, tempStr.length - i)
@@ -177,6 +177,34 @@ export const crc16_CCITT = (str: string) => {
   }
   crc &= 0xffff
   return crc.toString(16)
+}
+
+export const checkAPPOTAMAC = (appmac: string, otamac: string): boolean => {
+  if (appmac.length != 17 || otamac.length != 17) return false
+  let value1 = parseInt(appmac.slice(15, 17), 16)
+  let value2 = parseInt(otamac.slice(15, 17), 16)
+  if (value1 + 1 == value2) return true
+  else return false
+}
+
+export const calculateCheckSum = (dataArray: AnyArray) => {
+  var number = 0
+  for (var i = 0; i < dataArray.length; i++) {
+    var dataStr: string = dataArray[i]
+    for (var j = 0; j < dataStr.length; j = j + 2) {
+      number ^= parseInt(dataStr.slice(j, j + 2), 16)
+      for (var k = 8; k != 0; k--) { // Loop over each bit
+        if ((number & 0x0001) != 0) { // If the LSB is set
+          number >>= 1; // Shift right and XOR 0xA001
+          number ^= 0xA001;
+        } else {
+          // Else LSB is not set
+          number >>= 1; // Just shift right
+        }
+      }
+    }
+  }
+  return number
 }
 
 
