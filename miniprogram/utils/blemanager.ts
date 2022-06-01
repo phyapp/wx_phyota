@@ -98,16 +98,15 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
       for (let item of services) {
         console.log("服务===：" + item.uuid)
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
+          console.log("SLB OTA模式")
           handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           return
         } else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
-          console.log("Single Bank OTA~")
           handleSBHOTA(deviceId, item, receiveDataCall, bleReady, characteristicFail)
           const index = services.findIndex((item) => {
             return item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1
           })
-          if (index !== -1) {
-            console.log("找到SBH 设备服务~")
+          if (index !== -1 && isAndroid == false) {
             handleSBHDeviceInfo(deviceId, SERVICE_DEVICE_INFO)
           }
           return
@@ -169,7 +168,6 @@ const handleSBHDeviceInfo = (deviceId: string, item: any) => {
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
       if (characteritem.uuid == MAC_READ_CHARACTERISTIC) {
-        console.log("找到SBH 设备特性!")
         characterFlag |= 1
       }
     }
@@ -195,21 +193,19 @@ const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bl
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
       if (characteritem.uuid == SBH_OTA_NOTIFY_Characteristic) {
-        console.log("找到SBH OTA接收数据特性!")
         characterFlag |= 1
       } else if (characteritem.uuid == SBH_OTA_WRITE_Characteristic) {
         characterFlag |= (1 << 1)
-        console.log("找到SBH OTA指令写特性!")
       } else if (characteritem.uuid == SBH_OTA_WRITE_WithNoResponse) {
         characterFlag |= (1 << 2)
         console.log("找到SBH OTA数据传输特性!")
       }
     }
     if (characterFlag == 3) {
-      console.log("所有SBH App模式!")
+      console.log("SBH App模式!")
       bleReady(SBHAPPType)
     } else if (characterFlag == 7) {
-      console.log("所有SBH OTA特性都OK!")
+      console.log("SBH OTA特性都OK!")
       handleMTUSize(deviceId)
       listenCharacteristicValueNotify(deviceId, item.uuid, SBH_OTA_NOTIFY_Characteristic, () => {
         bleReady(SBHOTAType)
@@ -239,6 +235,7 @@ const handleMTUSize = (deviceId: string) => {
   } else {
     wx.getBLEMTU({
       deviceId,
+      writeType:"writeNoResponse",
       success(res) {
         console.log("获取MTU成功：" + res.mtu)
         mtusize = res.mtu //iOS中mtu不用减3

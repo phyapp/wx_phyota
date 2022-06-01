@@ -23,10 +23,10 @@ export const SBHAppModeStart = (filename: string, deviceid: string) => {
   mfilename = filename
   if (filename.endsWith("res")) {
     handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType)
-    setTimeout(function () { rescan() }, 1000)
+    setTimeout(function () { rescan() }, 2000)
   } else if (filename.endsWith("hex") || filename.endsWith("hex16")) {
     handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType)
-    setTimeout(function () { rescan() }, 1000)
+    setTimeout(function () { rescan() }, 2000)
   } else if (filename.endsWith("hexe16")) {
     console.log("加密OTA的功能还没有写！")
     message("加密OTA的功能还没有写！")
@@ -180,15 +180,67 @@ const markpartitioncmd = (index: number, flash_addr: number, run_addr: string, s
   return "02" + ToHexFormat(index, 2) + fa + ra + sz + cs
 }
 
+const SBHSendOTAData = () => {
+  var partition = otadataArr[partitionIndex]
+  var partitionArray = partition["list"]
+  var timecount = 0
+  var totalSize = 0
+  var currentPartitionSize = 0
+  for (var i = 0; i < otadataArr.length; i++) {
+    totalSize += otadataArr[i]["length"]
+    if (i < partitionIndex) {
+      currentPartitionSize += otadataArr[i]["length"]
+    }
+  }
+  var i = setInterval(function () {
+    if (blockIndex < partitionArray.length) {
+      var cmdStr = partitionArray[blockIndex]
+      handleWriteOTACommand(cmdStr, deviceId, SBHOTAType, DataType)
+      blockIndex++
+      timecount++
+    }
+    var mtuSize = handleGetMTUSize()
+    var currentsize = 0
+    if (blockIndex == partitionArray.length) {
+      currentsize = currentPartitionSize + otadataArr[partitionIndex+1]["length"]
+    } else {
+      currentsize = currentPartitionSize + blockIndex * mtuSize
+    }
+    var numpercent = (currentsize * 100.0 / totalSize).toFixed(2)
+    console.log("进度条：" + numpercent)
+    if (progressCallback != undefined) progressCallback("进度条：" + numpercent)
+
+    if (timecount == 16 || blockIndex >= partitionArray.length) {//一组16个包发送完毕
+      clearInterval(i)
+    }
+  }, 200)
+}
+
 const SBHReceiveData = (data: string) => {
-  console.log("收到数据2：" + data)
+  console.log("SBHReceiveData 收到数据：" + data)
   var dataFlag = parseInt(data, 16)
   switch (dataFlag) {
     case 0x81:
       sendPartitionMessage()
       break
+    case 0x83:
+      if (OTACompleteCallback != undefined) OTACompleteCallback()
+      break
     case 0x84:
-      console.log("要开始循环发送指令了")
+      blockIndex = 0
+      SBHSendOTAData()
+      break
+    case 0x87:
+      SBHSendOTAData()
+      break
+    case 0x85:
+      partitionIndex++
+      var prePartition = otadataArr[partitionIndex - 1]
+      var preAddress = parseInt(prePartition["address"], 16)
+      if ((0x11000000 > preAddress) || (preAddress > 0x1107ffff)) {
+        flash_addr = flash_addr + prePartition["length"] + 8
+      }
+      sendPartitionMessage()
       break
   }
 }
