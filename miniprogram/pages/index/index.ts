@@ -44,7 +44,6 @@ Page({
           })
         })
       } else if (this.data.type == 2 && (item.endsWith("hex") || item.endsWith("hex16"))) {
-        console.log("Single Band App 模式")
         SBHAppModeStart(item, this.data.deviceId)
       } else if (item.endsWith("hexe16") && (this.data.type == 1)) {
         console.log("加密模式 App模式")
@@ -78,7 +77,6 @@ Page({
       } else {
         for (i = 0; i < readfiles.length; i++) {
           file = readfiles[i]
-          console.log('第' + (i + 1) + '个文件路径：' + file)
           if (file == "miniprogramLog") continue
           this.data.fileList.push(file)
         }

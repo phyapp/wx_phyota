@@ -35,7 +35,7 @@ export const CommandType = 0
 export const DataType = 1
 
 
-var mtusize = 0
+var mtusize = 240
 
 /**
  * 扫描蓝牙设备

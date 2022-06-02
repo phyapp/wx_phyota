@@ -5,6 +5,9 @@ import {
 import { readSBHFileHandle } from "./filewxapi"
 import { calculateCheckSum, checkAPPOTAMAC, getMACFromAdvertisData, message, reversalStr, ToHexFormat } from "./util"
 
+var app = getApp()
+var isAndroid = app.globalData.isAndroid === true
+
 var deviceId: string //设备的deviceID
 var appmac: string  ///App模式下的mac地址
 var otaName: string = "PPlusOTA" //OTA模式下的名称
@@ -25,6 +28,7 @@ export const SBHAppModeStart = (filename: string, deviceid: string) => {
     handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType)
     setTimeout(function () { rescan() }, 2000)
   } else if (filename.endsWith("hex") || filename.endsWith("hex16")) {
+    if (isAndroid) appmac = deviceid
     handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType)
     setTimeout(function () { rescan() }, 2000)
   } else if (filename.endsWith("hexe16")) {
@@ -62,7 +66,13 @@ const rescan = () => {
   handleSearchDevice(repeat, (devices: AnyArray) => {
     for (var i = 0; i < devices.length; i++) {
       let item = devices[i]
-      let otamac = getMACFromAdvertisData(item.advertisData)
+      var otamac: string | undefined = undefined
+      if (isAndroid) {
+        otamac = item.deviceId
+      } else {
+        otamac = getMACFromAdvertisData(item.advertisData)
+      }
+
       if (appmac != undefined && otamac != undefined && checkAPPOTAMAC(appmac, otamac)) {
         deviceId = item.deviceId
         connectSBHOTADevice()
@@ -95,7 +105,10 @@ const connectSBHOTADevice = () => {
 }
 
 export const SBHRequestOTAStart = () => {
-  if (handleGetMTUSize() < 20) return
+  if (handleGetMTUSize() < 20) {
+    console.log("MTU Size大小异常")
+    return
+  }
   var mtuSize = handleGetMTUSize()
   partitionIndex = 0
   blockIndex = 0
@@ -202,7 +215,7 @@ const SBHSendOTAData = () => {
     var mtuSize = handleGetMTUSize()
     var currentsize = 0
     if (blockIndex == partitionArray.length) {
-      currentsize = currentPartitionSize + otadataArr[partitionIndex+1]["length"]
+      currentsize = currentPartitionSize + otadataArr[partitionIndex + 1]["length"]
     } else {
       currentsize = currentPartitionSize + blockIndex * mtuSize
     }
@@ -213,7 +226,7 @@ const SBHSendOTAData = () => {
     if (timecount == 16 || blockIndex >= partitionArray.length) {//一组16个包发送完毕
       clearInterval(i)
     }
-  }, 200)
+  }, 2000)
 }
 
 const SBHReceiveData = (data: string) => {
@@ -241,6 +254,9 @@ const SBHReceiveData = (data: string) => {
         flash_addr = flash_addr + prePartition["length"] + 8
       }
       sendPartitionMessage()
+      break
+    case 0x6887:
+      console.log("出错了。。。")
       break
   }
 }

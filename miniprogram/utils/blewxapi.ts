@@ -11,6 +11,9 @@ var bleReceiveDataCall: Function
 var isListenBleConnection: boolean = false //蓝牙连接状态监听标志
 var connectedArray: AnyArray = [] //连接过和断开连接的数组
 
+var app = getApp()
+var isAndroid = app.globalData.isAndroid === true
+
 /**
   * 获取蓝牙适配器状态，如果获取失败，则初始化蓝牙模块。如果获取成功，执行成功的回调！进一步判断是否需要执行scanCall。
   * noscanCall : 获取蓝牙适配器成功后，未在扫描情况下，要执行的回调操作。
@@ -371,7 +374,7 @@ export const closeBLEConnection = (deviceId: string) => {
  * value : 二进制数组
  * call : 回调方法
  */
-export const handleWriteAction = (value: string, deviceId: string, serviceId: string, characteristicId: string, writeType: any, successCall?: Function, errorCall?: Function) => {
+export const handleWriteAction = (value: string, deviceId: string, serviceId: string, characteristicId: string, wType: any, successCall?: Function, errorCall?: Function) => {
   console.log('写入指令:' + value)
   let binaryValue = blueToothWriteValue(value)
   wx.writeBLECharacteristicValue({
@@ -379,7 +382,7 @@ export const handleWriteAction = (value: string, deviceId: string, serviceId: st
     serviceId,
     characteristicId,
     value: binaryValue,
-    writeType,
+    writeType:wType,
     success: (res) => {
       console.log("特性值写入成功，" + res.errMsg)
       if (successCall != undefined) successCall()
