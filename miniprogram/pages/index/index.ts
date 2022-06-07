@@ -45,6 +45,14 @@ Page({
         })
       } else if (this.data.type == 2 && (item.endsWith("hex") || item.endsWith("hex16"))) {
         SBHAppModeStart(item, this.data.deviceId)
+        SBHListenProgress((progressStr: string) => {
+          this.setData({ motto: progressStr })
+        })
+        SBHListenOTAComplete(() => {
+          message("收到固件端确认，升级成功", () => {
+            wx.navigateBack()
+          })
+        })
       } else if (item.endsWith("hexe16") && (this.data.type == 1)) {
         console.log("加密模式 App模式")
       } else if (item.endsWith("hexe16") && (this.data.type == 2)) {

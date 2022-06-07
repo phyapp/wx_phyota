@@ -2,6 +2,7 @@ import {
   CommandType, DataType, handleConnectionBleDevice, handleGetMTUSize, handleSearchDevice,
   handleWriteOTACommand, SBHAPPType, SBHOTAType, handleListenBLEReceiveData
 } from "./blemanager"
+import { closeBLEConnection } from "./blewxapi"
 import { readSBHFileHandle } from "./filewxapi"
 import { calculateCheckSum, checkAPPOTAMAC, getMACFromAdvertisData, message, reversalStr, ToHexFormat } from "./util"
 
@@ -25,12 +26,10 @@ var blockIndex: number = 0
 export const SBHAppModeStart = (filename: string, deviceid: string) => {
   mfilename = filename
   if (filename.endsWith("res")) {
-    handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType)
-    setTimeout(function () { rescan() }, 2000)
+    handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType, rescan)
   } else if (filename.endsWith("hex") || filename.endsWith("hex16")) {
     if (isAndroid) appmac = deviceid
-    handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType)
-    setTimeout(function () { rescan() }, 2000)
+    handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType, rescan)
   } else if (filename.endsWith("hexe16")) {
     console.log("加密OTA的功能还没有写！")
     message("加密OTA的功能还没有写！")
@@ -194,6 +193,10 @@ const markpartitioncmd = (index: number, flash_addr: number, run_addr: string, s
 }
 
 const SBHSendOTAData = () => {
+  if (partitionIndex >= otadataArr.length) {
+    console.log("数据已经发送完毕")
+    return
+  }
   var partition = otadataArr[partitionIndex]
   var partitionArray = partition["list"]
   var timecount = 0
@@ -215,18 +218,27 @@ const SBHSendOTAData = () => {
     var mtuSize = handleGetMTUSize()
     var currentsize = 0
     if (blockIndex == partitionArray.length) {
-      currentsize = currentPartitionSize + otadataArr[partitionIndex + 1]["length"]
+      currentsize = currentPartitionSize + otadataArr[partitionIndex]["length"]
     } else {
       currentsize = currentPartitionSize + blockIndex * mtuSize
     }
     var numpercent = (currentsize * 100.0 / totalSize).toFixed(2)
-    console.log("进度条：" + numpercent)
-    if (progressCallback != undefined) progressCallback("进度条：" + numpercent)
+    var showStr = "进度条：" + numpercent
+    console.log(showStr)
+    if (progressCallback != undefined) progressCallback(showStr)
 
     if (timecount == 16 || blockIndex >= partitionArray.length) {//一组16个包发送完毕
       clearInterval(i)
     }
-  }, 2000)
+  }, 20)
+}
+
+const sendReboot = () => {
+  handleWriteOTACommand("04", deviceId, SBHAPPType, CommandType)
+  setTimeout(() => {
+    if (OTACompleteCallback != undefined) OTACompleteCallback()
+    closeBLEConnection(deviceId)
+  }, 1000)
 }
 
 const SBHReceiveData = (data: string) => {
@@ -234,10 +246,11 @@ const SBHReceiveData = (data: string) => {
   var dataFlag = parseInt(data, 16)
   switch (dataFlag) {
     case 0x81:
+      partitionIndex = 0
       sendPartitionMessage()
       break
     case 0x83:
-      if (OTACompleteCallback != undefined) OTACompleteCallback()
+      sendReboot()
       break
     case 0x84:
       blockIndex = 0

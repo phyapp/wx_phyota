@@ -235,7 +235,7 @@ const handleMTUSize = (deviceId: string) => {
   } else {
     wx.getBLEMTU({
       deviceId,
-      writeType:"writeNoResponse",
+      writeType: "writeNoResponse",
       success(res) {
         console.log("获取MTU成功：" + res.mtu)
         mtusize = res.mtu //iOS中mtu不用减3
@@ -283,17 +283,17 @@ export const handleGetMTUSize = () => {
  * @param deviceId 
  * @param OTAType 
  */
-export const handleWriteOTACommand = (value: string, deviceId: string, OTAMethodType: number, OTADataType: number) => {
+export const handleWriteOTACommand = (value: string, deviceId: string, OTAMethodType: number, OTADataType: number, successCall?: Function) => {
   if (OTAMethodType == SLBOTAType && OTADataType == CommandType) {
-    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write")
+    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write", successCall)
   } else if (OTAMethodType == SLBOTAType && OTADataType == DataType) {
-    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse")
+    handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse", successCall)
   } else if (OTAMethodType == SBHAPPType && OTADataType == CommandType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", successCall)
   } else if (OTAMethodType == SBHOTAType && OTADataType == CommandType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", successCall)
   } else if (OTAMethodType == SBHOTAType && OTADataType == DataType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse")
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse", successCall)
   }
 
 }

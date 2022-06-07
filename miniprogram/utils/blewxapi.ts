@@ -382,16 +382,16 @@ export const handleWriteAction = (value: string, deviceId: string, serviceId: st
     serviceId,
     characteristicId,
     value: binaryValue,
-    writeType:wType,
+    writeType: wType,
     success: (res) => {
       console.log("特性值写入成功，" + res.errMsg)
       if (successCall != undefined) successCall()
     }, fail: (res) => {
       console.log("特性值写入失败，" + res.errCode + res.errMsg)
-      if (errorCall != undefined) errorCall()
-      if (res.errCode !== 10006) {
-        // 设备已经断开连接导致写入失败，这里可以根据需要进行重连
-        // 若对未连接的设备或已断开连接的设备调用数据读写操作的接口，会返回 10006 错误，建议进行重连操作。
+      if (res.errCode == 10008) {
+        if (successCall != undefined) successCall()
+      } else {
+        if (errorCall != undefined) errorCall()
       }
     }
   })

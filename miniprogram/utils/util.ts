@@ -5,11 +5,12 @@ export const formatTime = (date: Date) => {
   const hour = date.getHours()
   const minute = date.getMinutes()
   const second = date.getSeconds()
+  const millsecond = date.getMilliseconds()
 
   return (
     [year, month, day].map(formatNumber).join('/') +
     ' ' +
-    [hour, minute, second].map(formatNumber).join(':')
+    [hour, minute, second].map(formatNumber).join(':') + ' ' + millsecond
   )
 }
 
@@ -187,9 +188,9 @@ export const crc16_CCITT = (str: string) => {
 export const checkAPPOTAMAC = (appmac: string, otamac: string): boolean => {
   if (appmac.length != 17 || otamac.length != 17) return false
   for (var i = 0; i < 13; i = i + 3) {
-    let value1 = parseInt(appmac.slice(i, i+2), 16)
-    let value2 = parseInt(otamac.slice(i, i+2), 16)
-    if(value1 != value2)return false
+    let value1 = parseInt(appmac.slice(i, i + 2), 16)
+    let value2 = parseInt(otamac.slice(i, i + 2), 16)
+    if (value1 != value2) return false
   }
   let value1 = parseInt(appmac.slice(15, 17), 16)
   let value2 = parseInt(otamac.slice(15, 17), 16)
