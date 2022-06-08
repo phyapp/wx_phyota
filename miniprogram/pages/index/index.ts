@@ -8,7 +8,7 @@ Page({
     motto: '还未选择文件',
     fileList: [] as AnyArray,
     deviceId: "" as any,
-    type: 0
+    type: -1
   },
 
   onLoad(options) {
@@ -61,7 +61,7 @@ Page({
         this.setData({ motto: "类型："+ this.data.type + ", 文件："+item})
         message("升级方式与文件格式未支持！")
       }
-
+      this.setData({ motto: "正在处理中，请等待!!!" })
     }, true, "请确认")
   },
 

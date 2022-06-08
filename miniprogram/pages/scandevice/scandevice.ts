@@ -106,6 +106,12 @@ Page({
       console.log("蓝牙双向通道已就绪！")
       if(type != 0 && item.mac != undefined)readAppMAC(item.mac)
       loading(false)
+      var mytitle: string = "设备类型:" + type
+      if(type == 0)mytitle = mytitle + "SLB模式"
+      else if(type == 1)mytitle = mytitle + "App模式"
+      else if(type == 2)mytitle = mytitle + "OTA模式"
+      else mytitle = mytitle + type
+      message(mytitle)
       wx.navigateTo({
         url: '../index/index?deviceId=' + item.deviceId+"&type="+type,
       })
