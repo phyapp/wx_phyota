@@ -233,16 +233,7 @@ const handleMTUSize = (deviceId: string) => {
     })
 
   } else {
-    wx.getBLEMTU({
-      deviceId,
-      writeType: "writeNoResponse",
-      success(res) {
-        console.log("获取MTU成功：" + res.mtu)
-        mtusize = res.mtu //iOS中mtu不用减3
-      }, fail(err) {
-        console.log("获取MTU失败：" + err.errMsg)
-      }
-    })
+    mtusize = 237
   }
 }
 

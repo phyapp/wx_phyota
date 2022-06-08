@@ -58,6 +58,7 @@ Page({
       } else if (item.endsWith("hexe16") && (this.data.type == 2)) {
         console.log("加密模式 OTA模式")
       } else {
+        this.setData({ motto: "类型："+ this.data.type + ", 文件："+item})
         message("升级方式与文件格式未支持！")
       }
 

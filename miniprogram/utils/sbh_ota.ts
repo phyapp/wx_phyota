@@ -173,6 +173,10 @@ const sendPartitionCount = (length: number) => {
 
 //收到返回的0x0081,开始发送升级文件信息，flash地址
 const sendPartitionMessage = () => {
+  if(partitionIndex >= otadataArr.length){
+    message("partitionIndex出错了！")
+    return
+  }
   var partition = otadataArr[partitionIndex]
   var temp_addr = flash_addr
   //run addr 在11000000 ~ 1107ffff， flash addr=run addr，其余的，flash addr从0开始递增
@@ -184,8 +188,8 @@ const sendPartitionMessage = () => {
   handleWriteOTACommand(cmdStr, deviceId, SBHOTAType, CommandType)
 }
 
-const markpartitioncmd = (index: number, flash_addr: number, run_addr: string, size: number, checkSum: number): string => {
-  var fa = reversalStr(ToHexFormat(flash_addr, 8), 8)
+const markpartitioncmd = (index: number, flash_add: number, run_addr: string, size: number, checkSum: number): string => {
+  var fa = reversalStr(ToHexFormat(flash_add, 8), 8)
   var ra = reversalStr(run_addr, 8)
   var sz = reversalStr(ToHexFormat(size, 8), 8)
   var cs = reversalStr(ToHexFormat(checkSum, 4), 4)
@@ -230,6 +234,7 @@ const SBHSendOTAData = () => {
     if (timecount == 16 || blockIndex >= partitionArray.length) {//一组16个包发送完毕
       clearInterval(i)
     }
+
   }, 20)
 }
 
@@ -247,6 +252,7 @@ const SBHReceiveData = (data: string) => {
   switch (dataFlag) {
     case 0x81:
       partitionIndex = 0
+      flash_addr = 0
       sendPartitionMessage()
       break
     case 0x83:
@@ -260,7 +266,7 @@ const SBHReceiveData = (data: string) => {
       SBHSendOTAData()
       break
     case 0x85:
-      partitionIndex++
+      partitionIndex = partitionIndex + 1
       var prePartition = otadataArr[partitionIndex - 1]
       var preAddress = parseInt(prePartition["address"], 16)
       if ((0x11000000 > preAddress) || (preAddress > 0x1107ffff)) {
