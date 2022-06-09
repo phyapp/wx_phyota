@@ -1,3 +1,4 @@
+import { SBHAPPType, SBHOTAType, SLBOTAType } from "../../utils/blemanager"
 import { copyFileFromWXMessage, readDirHandler } from "../../utils/filewxapi"
 import { SBHAppModeStart, SBHListenProgress, SBHListenOTAComplete, SBHSelectedFile } from "../../utils/sbh_ota"
 import { SLBListenOTAComplete, SLBListenProgress, SLBSelectedFile } from "../../utils/slb_ota"
@@ -22,7 +23,7 @@ Page({
   selectFileTap(e: any) {
     let item = e.currentTarget.dataset.item
     message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
-      if (this.data.type == 0 && item.endsWith(".bin")) {
+      if (this.data.type == SLBOTAType && item.endsWith(".bin")) {
         SLBSelectedFile(item, this.data.deviceId)
         SLBListenProgress((progressStr: string) => {
           this.setData({ motto: progressStr })
@@ -32,7 +33,7 @@ Page({
             wx.navigateBack()
           })
         })
-      } else if (this.data.type == 1 && (item.endsWith("hex") || item.endsWith("hex16"))) {
+      } else if (this.data.type == SBHOTAType && (item.endsWith("hex") || item.endsWith("hex16"))) {
         console.log("Single Band OTA 模式")
         SBHSelectedFile(item, this.data.deviceId)
         SBHListenProgress((progressStr: string) => {
@@ -43,7 +44,7 @@ Page({
             wx.navigateBack()
           })
         })
-      } else if (this.data.type == 2 && (item.endsWith("hex") || item.endsWith("hex16"))) {
+      } else if (this.data.type == SBHAPPType && (item.endsWith("hex") || item.endsWith("hex16"))) {
         SBHAppModeStart(item, this.data.deviceId)
         SBHListenProgress((progressStr: string) => {
           this.setData({ motto: progressStr })
@@ -53,9 +54,9 @@ Page({
             wx.navigateBack()
           })
         })
-      } else if (item.endsWith("hexe16") && (this.data.type == 1)) {
+      } else if (item.endsWith("hexe16") && (this.data.type == SBHAPPType)) {
         console.log("加密模式 App模式")
-      } else if (item.endsWith("hexe16") && (this.data.type == 2)) {
+      } else if (item.endsWith("hexe16") && (this.data.type == SBHOTAType)) {
         console.log("加密模式 OTA模式")
       } else {
         this.setData({ motto: "类型："+ this.data.type + ", 文件："+item})

@@ -3,6 +3,7 @@ import {
   getBleDeviceCharacteristics, listenCharacteristicValueNotify, stopScanBleDevices, bleConnectionStateNotify,
   bleScanStateNotify, closeBLEConnection, handleWriteAction, bleReceiveDataCallNotify, readCharacteristic
 } from './blewxapi'
+import { loading, message } from './util'
 
 var app = getApp()
 var isAndroid = app.globalData.isAndroid === true
@@ -26,13 +27,13 @@ export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF1
 export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF123"
 
 /*--------- OTAMethodType ------*/
-export const SLBOTAType = 0
-export const SBHOTAType = 1
+export const SLBOTAType = 1
 export const SBHAPPType = 2
-export const SecurityOTA = 3
+export const SBHOTAType = 3
+export const SBHSecurityOTA = 4
 /*--------- OTADataType ------*/
-export const CommandType = 0
-export const DataType = 1
+export const CommandType = 1
+export const DataType = 2
 
 
 var mtusize = 240
@@ -90,30 +91,43 @@ export const handleStopScanBleDevices = (call?: Function) => {
  * @param serviceFail 
  * @param characteristicFail 
  */
-export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Function, bleReady: Function, connectFail: Function, serviceFail?: Function, characteristicFail?: Function) => {
+export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Function, bleReady: Function, connectFail: Function, serviceFail: Function, characteristicFail: Function) => {
   connectionBleDevice(deviceId, () => {
     //建立连接成功
     getBleDeviceServices(deviceId, (services: AnyArray) => {
+      var serviceFlag = 0
       //发现服务成功
       for (let item of services) {
-        console.log("服务===：" + item.uuid)
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
-          console.log("SLB OTA模式")
-          handleSLBCharacteristics(deviceId, item, receiveDataCall, bleReady, characteristicFail)
-          return
+          serviceFlag |= 1
         } else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
-          handleSBHOTA(deviceId, item, receiveDataCall, bleReady, characteristicFail)
+          serviceFlag |= (1 << 1)
+        }
+      }
+
+      if (serviceFlag == 0) {
+        //如果未能找到设备，回调查找服务失败，断开连接
+        serviceFail()
+        closeBLEConnection(deviceId)
+      } else if (serviceFlag == 1) {
+        //SLB设备
+        handleSLBCharacteristics(deviceId, SLB_SERVICE_UUID, receiveDataCall, bleReady, characteristicFail)
+      } else if (serviceFlag == 2) {
+        //SBH设备
+        handleSBHOTA(deviceId, SBH_OTA_SERVICE_UUID, receiveDataCall, bleReady, characteristicFail)
+        //iOS设备在处理服务时，要获取MAC地址
+        if (isAndroid == false) {
           const index = services.findIndex((item) => {
             return item.uuid.indexOf(SERVICE_DEVICE_INFO) !== -1
           })
-          if (index !== -1 && isAndroid == false) {
+          if (index !== -1) {
             handleSBHDeviceInfo(deviceId, SERVICE_DEVICE_INFO)
           }
-          return
         }
+      }else if(serviceFlag == 3){
+        message("同时存在两种升级服务！！！")
       }
-      if (serviceFail != undefined) serviceFail()
-      closeBLEConnection(deviceId)
+
     }, serviceFail)
   }, connectFail)
 }
@@ -126,8 +140,8 @@ export const handleConnectionBleDevice = (deviceId: string, receiveDataCall: Fun
  * @param bleReady 
  * @param characteristicFail 
  */
-const handleSLBCharacteristics = (deviceId: string, item: any, receiveDataCall: Function, bleReady: Function, characteristicFail?: Function) => {
-  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+const handleSLBCharacteristics = (deviceId: string, item: string, receiveDataCall: Function, bleReady: Function, characteristicFail: Function) => {
+  getBleDeviceCharacteristics(deviceId, item, (characteristics: AnyArray) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
@@ -145,10 +159,11 @@ const handleSLBCharacteristics = (deviceId: string, item: any, receiveDataCall: 
     if (characterFlag == 7) {
       console.log("所有SLB特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item.uuid, SLB_NOTIFYCharacteristic_ID, () => {
+      listenCharacteristicValueNotify(deviceId, item, SLB_NOTIFYCharacteristic_ID, () => {
         bleReady(SLBOTAType)
       }, receiveDataCall)
     } else {
+      characteristicFail()
       console.log("SLB特性异常，未能找到所有特性!")
     }
   }, characteristicFail)
@@ -188,7 +203,7 @@ const handleSBHDeviceInfo = (deviceId: string, item: any) => {
  * @param characteristicFail 
  */
 const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bleReady: Function, characteristicFail?: Function) => {
-  getBleDeviceCharacteristics(deviceId, item.uuid, (characteristics: AnyArray) => {
+  getBleDeviceCharacteristics(deviceId, item, (characteristics: AnyArray) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
@@ -207,7 +222,7 @@ const handleSBHOTA = (deviceId: string, item: any, receiveDataCall: Function, bl
     } else if (characterFlag == 7) {
       console.log("SBH OTA特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item.uuid, SBH_OTA_NOTIFY_Characteristic, () => {
+      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY_Characteristic, () => {
         bleReady(SBHOTAType)
       }, receiveDataCall)
     } else {

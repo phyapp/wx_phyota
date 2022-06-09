@@ -1,6 +1,6 @@
 // pages/scandevice/scandevice.ts
 import {
-  handleConnectionBleDevice, handleSearchDevice, handleStopScanBleDevices, handleListenBLEScan
+  handleConnectionBleDevice, handleSearchDevice, handleStopScanBleDevices, handleListenBLEScan, SLBOTAType, SBHAPPType, SBHOTAType
 } from "../../utils/blemanager"
 import { readAppMAC } from "../../utils/sbh_ota"
 import { getMACFromAdvertisData, loading, message } from "../../utils/util"
@@ -64,9 +64,9 @@ Page({
       const index = deviceList.findIndex((oldItem) => {
         return oldItem.deviceId == item.deviceId
       })
-      if(item.advertisData != undefined){
-        item.mac = getMACFromAdvertisData(item.advertisData) 
-        console.log("设备MAC地址是："+item.mac)
+      if (item.advertisData != undefined) {
+        item.mac = getMACFromAdvertisData(item.advertisData)
+        console.log("设备MAC地址是：" + item.mac)
       }
       item.date = date
       if (index == -1) {
@@ -104,16 +104,17 @@ Page({
       console.log("收到数据1：" + data)
     }, (type: number) => {
       console.log("蓝牙双向通道已就绪！")
-      if(type != 0 && item.mac != undefined)readAppMAC(item.mac)
+      if (type != 0 && item.mac != undefined) readAppMAC(item.mac)
       loading(false)
-      var mytitle: string = "设备类型:" + type
-      if(type == 0)mytitle = mytitle + "SLB模式"
-      else if(type == 1)mytitle = mytitle + "App模式"
-      else if(type == 2)mytitle = mytitle + "OTA模式"
+      var mytitle: string = "连接成功，类型:"
+      if (type == SLBOTAType) mytitle = mytitle + "SLB模式"
+      else if (type == SBHAPPType) mytitle = mytitle + "SBH App模式"
+      else if (type == SBHOTAType) mytitle = mytitle + "SBH OTA模式"
       else mytitle = mytitle + type
-      message(mytitle)
-      wx.navigateTo({
-        url: '../index/index?deviceId=' + item.deviceId+"&type="+type,
+      message(mytitle, () => {
+        wx.navigateTo({
+          url: '../index/index?deviceId=' + item.deviceId + "&type=" + type,
+        })
       })
     }, () => {
       console.log("连接失败！")
@@ -121,6 +122,8 @@ Page({
     }, () => {
       loading(false)
       message("没有找到升级服务!")
+    }, () => {
+      message("没有找到完整特性!")
     })
   },
 })

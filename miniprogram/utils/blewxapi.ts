@@ -263,7 +263,7 @@ export const connectionBleDevice = (deviceId: string, successCall: Function, err
  * @param successCall 会将services返回
  * @param errorCall 
  */
-export const getBleDeviceServices = (deviceId: string, successCall: Function, errorCall?: Function) => {
+export const getBleDeviceServices = (deviceId: string, successCall: Function, errorCall: Function) => {
   wx.getBLEDeviceServices({
     deviceId: deviceId,
     success: (res) => {
@@ -272,7 +272,7 @@ export const getBleDeviceServices = (deviceId: string, successCall: Function, er
       successCall(services)
     }, fail: (res) => {
       console.log("获取蓝牙设备服务信息 失败" + res.errCode + " " + res.errMsg)
-      if (errorCall != undefined) errorCall()
+      errorCall()
     }
   })
 }

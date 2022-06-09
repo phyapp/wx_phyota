@@ -100,6 +100,8 @@ const connectSBHOTADevice = () => {
     message("连接失败！")
   }, () => {
     message("没有找到升级服务!")
+  }, () => {
+    message("没有找到完整特性!")
   })
 }
 
