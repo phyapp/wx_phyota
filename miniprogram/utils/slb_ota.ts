@@ -73,7 +73,7 @@ const SLBSendOTAData = () => {
   //最后一组可能没有mBinsFrsz个数据包
   var actualFrame = mBinsFrsz
   if (otaindex + mBinsFrsz > otadataArr.length) {
-    actualFrame = otadataArr.length - otaindex - 1
+    actualFrame = otadataArr.length - otaindex 
   }
   if (actualFrame < 1) {
     console.log("没有数据了，确认完成")
@@ -146,11 +146,15 @@ const SLBReceiveData = (data: string) => {
     case MESG_OPCO_RESP_OTAS_COMP:
       if (data.slice(8, 10) == "01") {
         console.log("收到固件端确认，升级成功")
-        if(OTACompleteCallback != undefined)OTACompleteCallback()
+        if (OTACompleteCallback != undefined) OTACompleteCallback()
       } else {
         message("所有数据接收后的校验码出错！")
       }
       break
+
+    default:
+      message("收到未知校验码："+respondType)
+
   }
 }
 

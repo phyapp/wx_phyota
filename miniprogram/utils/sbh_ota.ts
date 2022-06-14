@@ -175,7 +175,7 @@ const sendPartitionCount = (length: number) => {
 
 //收到返回的0x0081,开始发送升级文件信息，flash地址
 const sendPartitionMessage = () => {
-  if(partitionIndex >= otadataArr.length){
+  if (partitionIndex >= otadataArr.length) {
     message("partitionIndex出错了！")
     return
   }
@@ -276,9 +276,11 @@ const SBHReceiveData = (data: string) => {
       }
       sendPartitionMessage()
       break
-    case 0x6887:
-      console.log("出错了。。。")
-      break
+    // case 0x6887:
+    //   console.log("出错了。。。")
+    //   break
+    default:
+      message("收到未知校验码：" + dataFlag)
   }
 }
 
