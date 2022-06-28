@@ -49,7 +49,7 @@ var isAndroid = app.globalData.isAndroid
 ```js
 "plugins": {
     "hello-plugin": {
-      "version": "dev",
+      "version": "1.0.1",
       "provider": "wx22e260015dcfdb46"
     }
   },
