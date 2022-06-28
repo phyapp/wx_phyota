@@ -1,20 +1,17 @@
-/* pages/scandevice/scandevice.wxss */
-page{
-  background-color: white;
+/* pages/otaupgrade/otaupgrade.wxss */
+
+.page {
   height: 100%;
   width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
-.header {
-  height: 10%;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-evenly;
-}
 
 .listView {
-  height: 90%;
+  height: 80%;
   width: 100%;
 }
 

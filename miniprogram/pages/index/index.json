@@ -1,4 +1,6 @@
 {
-  "navigationBarTitleText": "PHYOTA-选择升级文件",
-  "usingComponents": {}
+  "navigationBarTitleText": "搜索设备",
+  "usingComponents": {
+    "hello-list": "plugin://hello-plugin/hello-component"
+  }
 }
