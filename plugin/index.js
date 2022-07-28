@@ -425,8 +425,14 @@ export const SBHAppModeStart = (filename, deviceid) => {
   if (filename.endsWith("res")) {
     handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType, rescan)
   } else if (filename.endsWith("hex") || filename.endsWith("hex16")) {
-    if (isAndroid) appmac = deviceid
-    handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType, rescan)
+    if (isAndroid) {
+      appmac = deviceid
+      handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType, rescan)
+    } else {
+      //在苹果手机上无法触发数据成功回调
+      handleWriteOTACommand("0102", deviceid, SBHAPPType, CommandType)
+      setTimeout(() => { rescan() }, 1000)
+    }
   } else if (filename.endsWith("hexe16")) {
     message("加密OTA的功能还没有写！")
   } else {
@@ -435,6 +441,7 @@ export const SBHAppModeStart = (filename, deviceid) => {
 }
 
 export const readAppMAC = (mac) => {
+  if (mac == "00:00:00:00:00:00") return
   appmac = mac
 }
 
@@ -486,7 +493,13 @@ const rescan = () => {
 
 const connectSBHOTADevice = () => {
   handleConnectionBleDevice(deviceId, (data) => {
-    SBHReceiveData(data)
+    if (data.length == 16) {
+      var mac = data.slice(14, 16) + ":" + data.slice(12, 14) + ":" + data.slice(10, 12)
+      + ":" + data.slice(4, 6) + ":" + data.slice(2, 4) + ":" + data.slice(0, 2)
+      console.log("获取到MAC地址：" + mac)
+    }else {
+      SBHReceiveData(data)
+    }
   }, (type) => {
     console.log("sbh蓝牙双向通道已就绪！" + type)
     if (type == SBHOTAType) SBHRequestOTAStart()
@@ -1324,8 +1337,6 @@ const handleMTUSize = (deviceId) => {
       }
     })
 
-  } else {
-    mtusize = 237
   }
 }
 
@@ -1358,6 +1369,10 @@ export const handleListenBLEReceiveData = (call) => {
  */
 export const handleGetMTUSize = () => {
   return mtusize
+}
+
+export const handleSetMTUSize = (size ) => {
+  mtusize = size
 }
 
 /**
@@ -1406,4 +1421,6 @@ module.exports = {
   SBHAppModeStart,
   copyFileToUserEnv,
   readAppMAC,
+  handleStopScanBleDevices,
+  handleSetMTUSize,
 }

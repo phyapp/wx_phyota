@@ -26,6 +26,7 @@ Page({
   selectFileTap(e) {
     let item = e.currentTarget.dataset.item
     plugin.message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
+      plugin.handleSetMTUSize(244)
       if (this.data.type == plugin.SLBOTAType && item.endsWith(".bin")) {
         plugin.SLBSelectedFile(item, this.data.deviceId)
         plugin.SLBListenProgress((progressStr) => {
@@ -52,8 +53,8 @@ Page({
         plugin.SBHListenProgress((progressStr) => {
           this.setData({ motto: progressStr })
         })
-        SBHListenOTAComplete(() => {
-          message("收到固件端确认，升级成功", () => {
+        plugin.SBHListenOTAComplete(() => {
+          plugin.message("收到固件端确认，升级成功", () => {
             wx.navigateBack()
           })
         })
@@ -63,7 +64,7 @@ Page({
         console.log("加密模式 OTA模式")
       } else {
         this.setData({ motto: "类型："+ this.data.type + ", 文件："+item})
-        message("升级方式与文件格式未支持！")
+        plugin.message("升级方式与文件格式未支持！")
       }
       this.setData({ motto: "正在处理中，请等待!!!" })
     }, true, "请确认")
