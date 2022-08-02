@@ -1423,4 +1423,5 @@ module.exports = {
   readAppMAC,
   handleStopScanBleDevices,
   handleSetMTUSize,
+  handleListenBLEConnection,
 }
