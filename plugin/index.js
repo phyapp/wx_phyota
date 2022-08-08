@@ -283,6 +283,7 @@ export const DataType = 2
 
 
 var mtusize = 240
+var sendDataTime = 20
 
 export const SLBSelectedFile = (mPath, mDeviceId) => {
   deviceId = mDeviceId
@@ -361,7 +362,7 @@ const SLBSendOTAData = () => {
       if (timecount >= actualFrame) {
         clearInterval(i)
       }
-    }, 20)
+    }, sendDataTime)
   }
 }
 
@@ -450,6 +451,10 @@ export const SBHSelectedFile = (mPath, mDeviceId) => {
   mfilename = mPath
   handleListenBLEReceiveData(SBHReceiveData)
   SBHRequestOTAStart()
+}
+
+export const setTimeInterval = (time) => {
+  sendDataTime = time
 }
 
 export const SBHListenProgress = (call) => {
@@ -1424,4 +1429,5 @@ module.exports = {
   handleStopScanBleDevices,
   handleSetMTUSize,
   handleListenBLEConnection,
+  setTimeInterval,
 }

@@ -26,7 +26,8 @@ Page({
   selectFileTap(e) {
     let item = e.currentTarget.dataset.item
     plugin.message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
-      plugin.handleSetMTUSize(244)
+      plugin.handleSetMTUSize(20)
+      plugin.setTimeInterval(40)//在6202的IC中建议设置为40ms，在6212及以后的芯片建议20ms，不设置默认20ms
       if (this.data.type == plugin.SLBOTAType && item.endsWith(".bin")) {
         plugin.SLBSelectedFile(item, this.data.deviceId)
         plugin.SLBListenProgress((progressStr) => {
