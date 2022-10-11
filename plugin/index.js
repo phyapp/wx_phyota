@@ -74,6 +74,12 @@ export const getMACFromReadCharacteristic = (advertisData) => {
   return mac.toUpperCase()
 }
 
+export const getMACFromCommand = (str) => {
+  if (str.length < 16) return undefined
+  var mac = str.slice(12, 14) + ":" + str.slice(10, 12) + ":" + str.slice(8, 10) + ":" + str.slice(6, 8) + ":" + str.slice(4, 6) + ":" + str.slice(2, 4) 
+  return mac.toUpperCase()
+}
+
 /**
  * ArrayBuffer转十六进制字符
  */
@@ -1313,7 +1319,14 @@ const handleSBHOTA = (deviceId, item, receiveDataCall, bleReady, characteristicF
     }
     if (characterFlag == 3) {
       console.log("SBH App模式!")
-      bleReady(SBHAPPType)
+      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY_Characteristic, () => {
+        handleWriteAction("02", deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+        bleReady(SBHAPPType)
+      }, (macValue) => {
+        appmac = getMACFromCommand(macValue)
+        if(receiveDataCall != undefined)receiveDataCall(macValue)
+      })
+      
     } else if (characterFlag == 7) {
       console.log("SBH OTA特性都OK!")
       handleMTUSize(deviceId)
@@ -1410,6 +1423,7 @@ module.exports = {
   handleSearchDevice,
   handleListenBLEScan,
   message,
+  getMACFromCommand,
   getMACFromAdvertisData,
   loading,
   handleConnectionBleDevice,

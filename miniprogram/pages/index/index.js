@@ -91,6 +91,7 @@ Page({
     plugin.loading(true, "蓝牙连接中...")
     plugin.handleConnectionBleDevice(item.deviceId, (data) => {
       console.log("收到数据1：" + data)
+      item.mac = plugin.getMACFromCommand(data)
     }, (type) => {
       console.log("蓝牙双向通道已就绪！")
       if (type != 0 && item.mac != undefined) plugin.readAppMAC(item.mac)
