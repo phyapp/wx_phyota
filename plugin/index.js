@@ -1298,7 +1298,7 @@ const handleSBHDeviceInfo = (deviceId, item) => {
 /**
  * SBH OTA模式下特性处理
  * @param deviceId 
- * @param item 
+ * @param item 服务UUID
  * @param receiveDataCall 
  * @param bleReady 
  * @param characteristicFail 
