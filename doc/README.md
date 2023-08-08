@@ -1,3 +1,5 @@
+### 请您在开发前，仔细阅读此文档。
+
 - 在申请小程序账号时，申请企业/公司账号，不要使用个人账号。个人账号无法愉快的使用插件。
 - 在小程序后台中https://mp.weixin.qq.com/ 登录，在《设置》-->《第三方设置》-->《插件管理》-->《添加插件》。搜索`wx22e260015dcfdb46`，添加插件。
 - 不要直接运行demo程序，无法直接运行，需要将demo程序中的AppID改为您自己的AppId。
@@ -50,12 +52,12 @@ var isAndroid = app.globalData.isAndroid
 
 # 3.配置项目使用插件
 
-在app.json中添加
+在app.json中添加。如果不是最新版的插件，程序运行后，在调试器Console的Log区域会有提示。截止2023年8月份最新版本依然是1.0.5。从目前来看这个版本的代码基本满足市场需求，短时间内也不会开发新版本。
 
 ```js
 "plugins": {
     "hello-plugin": {
-      "version": "1.0.1",
+      "version": "1.0.5",
       "provider": "wx22e260015dcfdb46"
     }
   },
@@ -157,6 +159,40 @@ plugin.SBHListenOTAComplete(() => {
 
 
 
+# Demo如何使用
 
+### 1.解压后，用微信开发者工具打开
 
+![5301691476132_.pic](README.assets/5301691476132_.pic.jpg)
 
+![5311691476165_.pic](README.assets/5311691476165_.pic.jpg)
+
+![5321691476229_.pic](README.assets/5321691476229_.pic.jpg)
+
+### 2.确认MTU：代码中目前默认是237。
+
+程序中会按【蓝牙设备】最大的Mtu进行设置。苹果端也需要用一样的值。所以可以在安卓手机上运行小程序获取MTU。如果实在不知道Mtu是什么，直接找FAE或者发邮件给我shuangchao.chen@phyplusinc.com。
+
+![WeChata011f1712f55fe9363c4eea84a0a2901](README.assets/WeChata011f1712f55fe9363c4eea84a0a2901.jpg)
+
+**其他代码不用动。**
+
+### 3.关于【无法在线debug模式】的说明
+
+本程序因为需要使用蓝牙，只能真机调试。
+
+![5361691476315_.pic](README.assets/5361691476315_.pic.jpg)
+
+真机调试   扫码成功后，结束调试。
+
+<img src="README.assets/iShot_2023-08-08_14.58.31.png" alt="iShot_2023-08-08_14.58.31" style="zoom:50%;" />
+
+在微信上   把微信聊天页面拉下来打开开发版PhyOta。
+
+![iShot_2023-08-08_15.00.44](README.assets/iShot_2023-08-08_15.00.44.png)
+
+### 4.关于【升级文件】的选择
+
+首次打开小程序，没有文件，需要点击【选择会话文件】从微信对话框中选择升级文件。选择后，该文件会持久化存储到小程序，并显示到按钮下方的文件列表中。此时在点击那一个文件进行升级。
+
+<img src="README.assets/51691478499_.pic.jpg" alt="51691478499_.pic" style="zoom:50%;" />
