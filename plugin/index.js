@@ -291,12 +291,26 @@ export const DataType = 2
 var mtusize = 240
 var sendDataTime = 20
 
+var isSelectData = false
+var dataStr = ""
+
+
 export const SLBSelectedFile = (mPath, mDeviceId) => {
+  isSelectData = false
   deviceId = mDeviceId
   path = mPath
   handleListenBLEReceiveData(SLBReceiveData)
   SLBCheckDeviceVersion()
 }
+
+export const SLBSelectedData = (data, mDeviceId) => {
+  isSelectData = true
+  deviceId = mDeviceId
+  handleListenBLEReceiveData(SLBReceiveData)
+  SLBCheckDeviceVersion()
+  dataStr = data
+}
+
 
 export const SLBCheckDeviceVersion = () => {
   const cmd = newSegmMesg(MESG_OPCO_ISSU_VERS_REQU, false, "00", 1, 0)
@@ -314,27 +328,36 @@ export const SLBListenOTAComplete = (call) => {
 // export const SLB
 const SLBRequestOTAStart = () => {
   otaindex = 0
-  readSLBFileHandle(path, (data) => {
-    otadataArr = []
-    var contentindex = 0
-    const mtusize = (handleGetMTUSize() - 4) * 2  //mtu是字节，这里是字符串，2倍关系
-    while (data.length > contentindex * mtusize) {
-      if (data.length > (contentindex + 1) * mtusize) {
-        otadataArr.push(data.slice(contentindex * mtusize, (contentindex + 1) * mtusize))
-      } else {
-        otadataArr.push(data.slice(contentindex * mtusize, data.length))
-      }
-      console.log(otadataArr[contentindex])
-      contentindex++
-    }
-    // 00 + 版本号(4字节) + 文件总大小(4字节) + crc16_ccitt(2字节) + 00
-    let commandStr = "0000000000" + reversalStr(ToHexFormat(data.length / 2, 8), 8) + reversalStr(crc16_CCITT(data), 4) + "00"
-    console.log("commandStr：" + commandStr)
-    const cmd = newSegmMesg(MESG_OPCO_ISSU_OTAS_REQU, false, commandStr, 1, 0)
-    handleWriteOTACommand(cmd, deviceId, SLBOTAType, CommandType)
-  })
-
+  var data = dataStr
+  if (!isSelectData) {
+    readSLBFileHandle(path, (datas) => {
+      SLBhandleFileData(datas)
+    })
+  }else {
+    SLBhandleFileData(data)
+  }
 }
+
+const SLBhandleFileData = (data) => {
+  otadataArr = []
+  var contentindex = 0
+  const mtusize = (handleGetMTUSize() - 4) * 2  //mtu是字节，这里是字符串，2倍关系
+  while (data.length > contentindex * mtusize) {
+    if (data.length > (contentindex + 1) * mtusize) {
+      otadataArr.push(data.slice(contentindex * mtusize, (contentindex + 1) * mtusize))
+    } else {
+      otadataArr.push(data.slice(contentindex * mtusize, data.length))
+    }
+    console.log(otadataArr[contentindex])
+    contentindex++
+  }
+  // 00 + 版本号(4字节) + 文件总大小(4字节) + crc16_ccitt(2字节) + 00
+  let commandStr = "0000000000" + reversalStr(ToHexFormat(data.length / 2, 8), 8) + reversalStr(crc16_CCITT(data), 4) + "00"
+  console.log("commandStr：" + commandStr)
+  const cmd = newSegmMesg(MESG_OPCO_ISSU_OTAS_REQU, false, commandStr, 1, 0)
+  handleWriteOTACommand(cmd, deviceId, SLBOTAType, CommandType)
+}
+
 
 const SLBSendOTAData = () => {
   //最后一组可能没有mBinsFrsz个数据包
@@ -1432,6 +1455,7 @@ module.exports = {
   SBHOTAType,
   readDirHandler,
   SLBSelectedFile,
+  SLBSelectedData,
   SLBListenProgress,
   SLBListenOTAComplete,
   SBHSelectedFile,

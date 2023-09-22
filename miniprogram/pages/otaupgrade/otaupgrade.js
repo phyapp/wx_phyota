@@ -71,6 +71,37 @@ Page({
     }, true, "请确认")
   },
 
+  //第二种OTA逻辑，从服务器获取文件，直接传递字符串数据给插件
+  getDataTap() {
+    var params = new Map();
+    params.set("token", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNSJ9.spN26zW2TQG0UIf_ng2CdbZ6fapABZ1Y4UPoECr2ykc");
+    wx.request({
+      url: "http://192.168.0.75:8081/file/downloadFile?fileId=f90ba8a0d6b44b899a8f1f944e4b27aa",
+      data: params,
+      method: 'GET',
+      success: (result) => {
+        //console.log("result  *******************************  :" + result.data)
+        this.serverDataHandle(result.data);
+      },
+      fail: (result) => {
+        console.log("fail  *******************************   : " + JSON.stringify(result));
+      }
+    })
+  },
+  //从服务器获取数据后的第二步，仅支持SLBOTA
+  serverDataHandle(data) {
+    plugin.handleSetMTUSize(237)
+    plugin.SLBSelectedData(data, this.data.deviceId)
+    plugin.SLBListenProgress((progressStr) => {
+      this.setData({ motto: progressStr })
+    })
+    plugin.SLBListenOTAComplete(() => {
+      plugin.message("收到固件端确认，升级成功", () => {
+        wx.navigateBack()
+      })
+    })
+  },
+
 
   //界面按钮事件，从会话框选择文件
   choiceFileTap() {
