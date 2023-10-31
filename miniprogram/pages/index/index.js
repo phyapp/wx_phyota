@@ -103,7 +103,7 @@ Page({
       else mytitle = mytitle + type
       plugin.message(mytitle, () => {
         wx.navigateTo({
-          url: '../otaupgrade/otaupgrade?deviceId=' + item.deviceId + "&type=" + type,
+          url: '../otaupgrade/otaupgrade?deviceId=' + item.deviceId + "&type=" + type+"&name=" + item.name,
         })
       })
     }, () => {

@@ -18,6 +18,7 @@ Page({
     if (options.deviceId == undefined) wx.navigateBack()
     this.data.deviceId = options.deviceId
     if (options.type != undefined) this.data.type = parseInt(options.type)
+    if (options.name != undefined) this.data.deviceName = options.name
     this.readFileTap()
   },
 
@@ -40,6 +41,13 @@ Page({
         })
       } else if (this.data.type == plugin.SBHOTAType && (item.endsWith("hex") || item.endsWith("hex16"))) {
         console.log("Single Band OTA 模式")
+        //针对升级失败后，直接从OTA模式升级的场景！
+        //如果需要自定义OTA模式下的蓝牙名：其一
+        // var customOTAName = "LFTB-S-01-0TA"
+        // if(this.data.deviceName == customOTAName){
+        //   plugin.handleSetMTUSize(182)
+        // }
+        
         plugin.SBHSelectedFile(item, this.data.deviceId)
         plugin.SBHListenProgress((progressStr) => {
           this.setData({ motto: progressStr })
@@ -50,6 +58,9 @@ Page({
           })
         })
       } else if (this.data.type == plugin.SBHAPPType && (item.endsWith("hex") || item.endsWith("hex16"))) {
+        //如果需要自定义OTA模式下的蓝牙名：其二
+        //plugin.setCustomNameMTU("LFTB-S-01-0TA",182)
+
         plugin.SBHAppModeStart(item, this.data.deviceId)
         plugin.SBHListenProgress((progressStr) => {
           this.setData({ motto: progressStr })

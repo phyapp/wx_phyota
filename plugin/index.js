@@ -246,6 +246,7 @@ var progressCallback = undefined  //进度值回调方法
 var OTACompleteCallback = undefined //OTA升级完成回调方法
 var appmac  ///App模式下的mac地址
 var otaName = "PPlusOTA" //OTA模式下的名称
+var customMtu = 237
 var mfilename //升级文件的名称
 var flash_addr = 0
 var partitionIndex = 0
@@ -486,6 +487,11 @@ export const setTimeInterval = (time) => {
   sendDataTime = time
 }
 
+export const setCustomNameMTU = (name, custommtu) => {
+  otaName = name
+  customMtu = custommtu
+}
+
 export const SBHListenProgress = (call) => {
   progressCallback = call
 }
@@ -510,6 +516,9 @@ const rescan = () => {
 
       if (appmac != undefined && otamac != undefined && checkAPPOTAMAC(appmac, otamac)) {
         deviceId = item.deviceId
+        if(item.name == otaName){
+          mtusize = customMtu
+        }
         connectSBHOTADevice()
         break
       } else if (item.name.startsWith(otaName)) {
@@ -546,6 +555,7 @@ const connectSBHOTADevice = () => {
   })
 }
 
+//Single Bank文件解析
 export const SBHRequestOTAStart = () => {
   if (handleGetMTUSize() < 20) {
     console.log("MTU Size大小异常")
@@ -1468,4 +1478,5 @@ module.exports = {
   handleSetMTUSize,
   handleListenBLEConnection,
   setTimeInterval,
+  setCustomNameMTU,
 }
