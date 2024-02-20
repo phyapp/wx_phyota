@@ -266,10 +266,6 @@ export const SLB_WRITECharacteristic_ID = '0000FED5-0000-1000-8000-00805F9B34FB'
 export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
 export const SLB_NOTIFYCharacteristic_ID = '0000FED8-0000-1000-8000-00805F9B34FB'
 
-
-export const SBH_APP_SERVICE_UUID = "0000FF01-0000-1000-8000-00805F9B34FB"
-export const SBH_APP_WRITE_UUID = "0000FF02-0000-1000-8000-00805F9B34FB"
-
 //获取MAC地址
 export const SERVICE_DEVICE_INFO = "0000180A-0000-1000-8000-00805F9B34FB"
 export const MAC_READ_CHARACTERISTIC = "00002A23-0000-1000-8000-00805F9B34FB"
@@ -278,6 +274,11 @@ export const SBH_OTA_SERVICE_UUID = "5833FF01-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_WRITE_Characteristic = "5833FF02-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF123"
+
+var SBH_OTA_SERVICE = SBH_OTA_SERVICE_UUID
+var SBH_OTA_NOTIFY = SBH_OTA_NOTIFY_Characteristic
+var SBH_OTA_WRITE = SBH_OTA_WRITE_Characteristic
+var SBH_OTA_WRITENoResponse = SBH_OTA_WRITE_WithNoResponse
 
 /*--------- OTAMethodType ------*/
 export const SLBOTAType = 1
@@ -450,6 +451,13 @@ const SLBReceiveData = (data) => {
 }
 
 
+export const SBHSetService = (SBH_SERVICE,SBH_NOTIFY,SBH_WRITENoResponse,SBH_WRITE) => {
+  if (SBH_SERVICE != undefined) SBH_OTA_SERVICE = SBH_SERVICE
+  if (SBH_NOTIFY != undefined) SBH_OTA_NOTIFY = SBH_NOTIFY
+  if (SBH_WRITENoResponse != undefined) SBH_OTA_WRITENoResponse = SBH_WRITENoResponse
+  if (SBH_WRITE != undefined) SBH_OTA_WRITE = SBH_WRITE
+  if(SBH_WRITENoResponse != undefined && SBH_WRITE == undefined) SBH_OTA_WRITE = SBH_WRITENoResponse
+}
 
 export const SBHAppModeStart = (filename, deviceid) => {
   mfilename = filename
@@ -1234,7 +1242,7 @@ export const handleConnectionBleDevice = (deviceId, receiveDataCall, bleReady, c
       for (let item of services) {
         if (item.uuid.indexOf(SLB_SERVICE_UUID) !== -1) {
           serviceFlag |= 1
-        } else if (item.uuid.indexOf(SBH_OTA_SERVICE_UUID) !== -1) {
+        } else if (item.uuid.indexOf(SBH_OTA_SERVICE) !== -1) {
           serviceFlag |= (1 << 1)
         }
       }
@@ -1248,7 +1256,7 @@ export const handleConnectionBleDevice = (deviceId, receiveDataCall, bleReady, c
         handleSLBCharacteristics(deviceId, SLB_SERVICE_UUID, receiveDataCall, bleReady, characteristicFail)
       } else if (serviceFlag == 2) {
         //SBH设备
-        handleSBHOTA(deviceId, SBH_OTA_SERVICE_UUID, receiveDataCall, bleReady, characteristicFail)
+        handleSBHOTA(deviceId, SBH_OTA_SERVICE, receiveDataCall, bleReady, characteristicFail)
         //iOS设备在处理服务时，要获取MAC地址
         if (isAndroid == false) {
           const index = services.findIndex((item) => {
@@ -1341,19 +1349,19 @@ const handleSBHOTA = (deviceId, item, receiveDataCall, bleReady, characteristicF
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
-      if (characteritem.uuid == SBH_OTA_NOTIFY_Characteristic) {
+      if (characteritem.uuid == SBH_OTA_NOTIFY) {
         characterFlag |= 1
-      } else if (characteritem.uuid == SBH_OTA_WRITE_Characteristic) {
+      } else if (characteritem.uuid == SBH_OTA_WRITE) {
         characterFlag |= (1 << 1)
-      } else if (characteritem.uuid == SBH_OTA_WRITE_WithNoResponse) {
+      } else if (characteritem.uuid == SBH_OTA_WRITENoResponse) {
         characterFlag |= (1 << 2)
         console.log("找到SBH OTA数据传输特性!")
       }
     }
     if (characterFlag == 3) {
       console.log("SBH App模式!")
-      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY_Characteristic, () => {
-        handleWriteAction("02", deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write")
+      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY, () => {
+        handleWriteAction("02", deviceId, SBH_OTA_SERVICE, SBH_OTA_WRITE, "write")
         bleReady(SBHAPPType)
       }, (macValue) => {
         appmac = getMACFromCommand(macValue)
@@ -1363,7 +1371,7 @@ const handleSBHOTA = (deviceId, item, receiveDataCall, bleReady, characteristicF
     } else if (characterFlag == 7) {
       console.log("SBH OTA特性都OK!")
       handleMTUSize(deviceId)
-      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY_Characteristic, () => {
+      listenCharacteristicValueNotify(deviceId, item, SBH_OTA_NOTIFY, () => {
         bleReady(SBHOTAType)
       }, receiveDataCall)
     } else {
@@ -1438,11 +1446,11 @@ export const handleWriteOTACommand = (value, deviceId, OTAMethodType, OTADataTyp
   } else if (OTAMethodType == SLBOTAType && OTADataType == DataType) {
     handleWriteAction(value, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse", successCall)
   } else if (OTAMethodType == SBHAPPType && OTADataType == CommandType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", successCall)
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE, SBH_OTA_WRITE, "write", successCall)
   } else if (OTAMethodType == SBHOTAType && OTADataType == CommandType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", successCall)
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE, SBH_OTA_WRITE, "write", successCall)
   } else if (OTAMethodType == SBHOTAType && OTADataType == DataType) {
-    handleWriteAction(value, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse", successCall)
+    handleWriteAction(value, deviceId, SBH_OTA_SERVICE, SBH_OTA_WRITENoResponse, "writeNoResponse", successCall)
   }
 
 }
@@ -1479,4 +1487,5 @@ module.exports = {
   handleListenBLEConnection,
   setTimeInterval,
   setCustomNameMTU,
+  SBHSetService,
 }
