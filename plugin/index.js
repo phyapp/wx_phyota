@@ -459,8 +459,14 @@ export const SBHSetService = (SBH_SERVICE,SBH_NOTIFY,SBH_WRITENoResponse,SBH_WRI
   if(SBH_WRITENoResponse != undefined && SBH_WRITE == undefined) SBH_OTA_WRITE = SBH_WRITENoResponse
 }
 
-export const SBHAppModeStart = (filename, deviceid) => {
+export const SBHAppModeStart = (filename, deviceid, data) => {
   mfilename = filename
+  if(data != undefined){
+    dataStr = data
+    isSelectData = true
+  }else {
+    isSelectData = false
+  }
   if (filename.endsWith("res")) {
     handleWriteOTACommand("0103", deviceid, SBHAPPType, CommandType, rescan)
   } else if (filename.endsWith("hex") || filename.endsWith("hex16")) {
@@ -569,54 +575,72 @@ export const SBHRequestOTAStart = () => {
     console.log("MTU Size大小异常")
     return
   }
+  if(isSelectData){
+    handleSBHFileDataSplit(dataStr)
+    sendPartitionCount(otadataArr.length)
+  }else{
+    readSBHFileHandle(mfilename, (data) => {
+      handleSBHFileDataSplit(data)
+      sendPartitionCount(otadataArr.length)
+    })
+  }
+}
+
+export const handleSBHFileDataSplit = (data, isSelect, deviceIdTemp, typeValue) => {
+  if(isSelect != undefined && deviceIdTemp != undefined) {
+    isSelectData = isSelect
+    deviceId = deviceIdTemp
+  }else {
+    isSelectData = false
+  }
   var mtuSize = handleGetMTUSize()
   partitionIndex = 0
   blockIndex = 0
   otadataArr = []
-  readSBHFileHandle(mfilename, (data) => {
-    var fileLineArray = data.split("\n")
-    var baseAddress = "" //由baseAddress变为真实行数据的地址
-    var partitionContent = []
-    var isUpdateBaseflag = true
-    var tempStr = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
-    for (var i = 0; i < fileLineArray.length; i++) {
-      var lineData = fileLineArray[i] //每一行的数据
-      var dataType = lineData.slice(7, 9) //每一行的数据类型
-      var lineSize = parseInt(lineData.slice(1, 3), 16) //每行数据段的长度
-      //otadataArr是最终的数据数组，每个元素是一个分区
-      if (dataType == "04") {
-        //04行的数据段是baseAddress，没有升级数据，直接continue
-        if (partitionContent.length > 0) {
-          addPartitionToArr(tempStr, partitionContent, mtuSize, baseAddress)
-          partitionContent = []
-        }
-        baseAddress = lineData.slice(9, 13)
-        isUpdateBaseflag = true
-        tempStr = ""
-        continue
-      } else if (dataType == "05" || dataType == "01") {
+
+  var fileLineArray = data.split("\n")
+  var baseAddress = "" //由baseAddress变为真实行数据的地址
+  var partitionContent = []
+  var isUpdateBaseflag = true
+  var tempStr = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
+  for (var i = 0; i < fileLineArray.length; i++) {
+    var lineData = fileLineArray[i] //每一行的数据
+    var dataType = lineData.slice(7, 9) //每一行的数据类型
+    var lineSize = parseInt(lineData.slice(1, 3), 16) //每行数据段的长度
+    //otadataArr是最终的数据数组，每个元素是一个分区
+    if (dataType == "04") {
+      //04行的数据段是baseAddress，没有升级数据，直接continue
+      if (partitionContent.length > 0) {
         addPartitionToArr(tempStr, partitionContent, mtuSize, baseAddress)
+        partitionContent = []
+      }
+      baseAddress = lineData.slice(9, 13)
+      isUpdateBaseflag = true
+      tempStr = ""
+      continue
+    } else if (dataType == "05" || dataType == "01") {
+      addPartitionToArr(tempStr, partitionContent, mtuSize, baseAddress)
+      if(typeValue == SBHOTAType){
+        handleListenBLEReceiveData(SBHReceiveData)
         sendPartitionCount(otadataArr.length)
-        break
-      } else if (dataType == "02" || dataType == "03") {
-        console.log("hex文件解析，不会执行到这里来!")
       }
-
-      if (isUpdateBaseflag) {
-        //在0x04那行判断出需要更新baseAddress，但在下一行才能计算出realAddress
-        isUpdateBaseflag = false
-        baseAddress = baseAddress + lineData.slice(3, 7)
-      }
-
-      tempStr = tempStr + lineData.slice(9, 9 + lineSize * 2)
-      if (tempStr.length >= mtuSize * 2) {
-        partitionContent.push(tempStr.slice(0, mtuSize * 2))
-        tempStr = tempStr.slice(mtuSize * 2, tempStr.length)
-      }
-
+      break
+    } else if (dataType == "02" || dataType == "03") {
+      console.log("hex文件解析，不会执行到这里来!")
     }
 
-  })
+    if (isUpdateBaseflag) {
+      //在0x04那行判断出需要更新baseAddress，但在下一行才能计算出realAddress
+      isUpdateBaseflag = false
+      baseAddress = baseAddress + lineData.slice(3, 7)
+    }
+
+    tempStr = tempStr + lineData.slice(9, 9 + lineSize * 2)
+    if (tempStr.length >= mtuSize * 2) {
+      partitionContent.push(tempStr.slice(0, mtuSize * 2))
+      tempStr = tempStr.slice(mtuSize * 2, tempStr.length)
+    }
+  }
 }
 
 const addPartitionToArr = (tempStr, partitionContent, mtuSize, baseAddress) => {
@@ -1488,4 +1512,5 @@ module.exports = {
   setTimeInterval,
   setCustomNameMTU,
   SBHSetService,
+  handleSBHFileDataSplit,
 }

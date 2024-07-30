@@ -84,6 +84,7 @@ Page({
 
   //第二种OTA逻辑，从服务器获取文件，直接传递字符串数据给插件
   getDataTap() {
+    this.setData({ motto: "从服务器获取文件中" })
     var params = new Map();
     params.set("token", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNSJ9.spN26zW2TQG0UIf_ng2CdbZ6fapABZ1Y4UPoECr2ykc");
     wx.request({
@@ -92,6 +93,7 @@ Page({
       method: 'GET',
       success: (result) => {
         //console.log("result  *******************************  :" + result.data)
+        this.setData({ motto: "成功获取到文件" })
         this.serverDataHandle(result.data);
       },
       fail: (result) => {
@@ -99,18 +101,42 @@ Page({
       }
     })
   },
-  //从服务器获取数据后的第二步，仅支持SLBOTA
+  //从服务器获取数据后的第二步，支持SLBOTA和 Single Bank
   serverDataHandle(data) {
-    plugin.handleSetMTUSize(237)
-    plugin.SLBSelectedData(data, this.data.deviceId)
-    plugin.SLBListenProgress((progressStr) => {
-      this.setData({ motto: progressStr })
-    })
-    plugin.SLBListenOTAComplete(() => {
-      plugin.message("收到固件端确认，升级成功", () => {
-        wx.navigateBack()
+
+    if (this.data.type == plugin.SBHOTAType) {
+      console.log("Single Band OTA 模式")
+      plugin.handleSBHFileDataSplit(data, true, this.data.deviceId, this.data.type)
+      plugin.SBHListenProgress((progressStr) => {
+        this.setData({ motto: progressStr })
       })
-    })
+      plugin.SBHListenOTAComplete(() => {
+        plugin.message("收到固件端确认，升级成功", () => {
+          wx.navigateBack()
+        })
+      })
+    } else if (this.data.type == plugin.SBHAPPType) {
+      plugin.SBHAppModeStart("hex", this.data.deviceId, data)
+      plugin.SBHListenProgress((progressStr) => {
+        this.setData({ motto: progressStr })
+      })
+      plugin.SBHListenOTAComplete(() => {
+        plugin.message("收到固件端确认，升级成功", () => {
+          wx.navigateBack()
+        })
+      })
+    }else {
+      plugin.handleSetMTUSize(237)
+      plugin.SLBSelectedData(data, this.data.deviceId)
+      plugin.SLBListenProgress((progressStr) => {
+        this.setData({ motto: progressStr })
+      })
+      plugin.SLBListenOTAComplete(() => {
+        plugin.message("收到固件端确认，升级成功", () => {
+          wx.navigateBack()
+        })
+      })
+    }
   },
 
 
