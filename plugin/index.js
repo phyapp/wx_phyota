@@ -201,7 +201,7 @@ export const checkAPPOTAMAC = (appmac, otamac) => {
   }
   let value1 = parseInt(appmac.slice(15, 17), 16)
   let value2 = parseInt(otamac.slice(15, 17), 16)
-  if (value1 + 1 == value2) return true
+  if (value1 + 1 == value2 || (value1==0xFF && value2==0)) return true
   else return false
 }
 
