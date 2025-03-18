@@ -14,20 +14,20 @@ const MESG_OPCO_RESP_OTAS_SEGM = 0x24;//回复接收到的最后帧序号和已�
 const MESG_OPCO_ISSU_OTAS_COMP = 0x25;//通知固件发送完成并进行校验
 const MESG_OPCO_RESP_OTAS_COMP = 0x26;//上报固件校验结果
 
-var frameCount: number = 1  //头部数据包计数器
-var fileContent: string
-var otaindex: number = 0 // 文件传输的游标位置
-var mBinsFrsz: number = 16 // 一组数据的包个数（1字节，0x00~0x0f，表示1～16包）
+var frameCount = 1  //头部数据包计数器
+var fileContent
+var otaindex = 0 // 文件传输的游标位置
+var mBinsFrsz = 16 // 一组数据的包个数（1字节，0x00~0x0f，表示1～16包）
 
-var fileProductID: string
-var fileBooterVersion: string
+var fileProductID
+var fileBooterVersion
 
-let cmdTempMap: { [key: string]: any[] } = {};  //指令缓存
+let cmdTempMap = {};  //指令缓存
 
-export const SLBSelectedFile = (mPath: string) => {
+export const SLBSelectedFile = (mPath) => {
   fileProductID = ""
   fileBooterVersion = ""
-  readSLBFileHandle(mPath, (data: string) => {
+  readSLBFileHandle(mPath, (data) => {
     fileContent = data.toUpperCase()
     console.log("文件长度：" + fileContent.length)
     let randomStr = "3B03F2C00112EC9815F75357228A61330ACA4C23C47477CBA6AB1E2F04CC8269EF96CA95B02EDF949FC5297E684CB1F1CEDF50E2EF976EB54AAB6C751DBDE3AA51622C9E838F0F286F34E2073D4519477FE971558AE969BC92E366E70E1692297359E7B7FB8179F845C1D829D538A66647A8130D6D52F559AD99052062B6CFC6"
@@ -43,11 +43,11 @@ export const SLBSelectedFile = (mPath: string) => {
   })
 }
 
-export const SLBReadyCall = (deviceId: string) => {
+export const SLBReadyCall = (deviceId) => {
   SLBCheckDeviceVersion(deviceId)
 }
 
-export const SLBReceiveData = (deviceId: string, data: string) => {
+export const SLBReceiveData = (deviceId, data) => {
   updateDeviceKeyValue(deviceId, "lastReceiveData", data)
   const respondType = parseInt(data.slice(2, 4), 16)
   switch (respondType) {
@@ -88,7 +88,7 @@ export const SLBReceiveData = (deviceId: string, data: string) => {
   }
 }
 
-export const disconnectedSLBDevice = (deviceId: string) => {
+export const disconnectedSLBDevice = (deviceId) => {
   var cmdTempArray = cmdTempMap[deviceId] || []
   if (cmdTempArray.length > 0) {
     console.log("移除未确认的指令数：" + cmdTempArray.length)
@@ -98,7 +98,7 @@ export const disconnectedSLBDevice = (deviceId: string) => {
   }
 
 
-  var lastReceiveCmd: string = getDeviceValue(deviceId, "lastReceiveData") as string
+  var lastReceiveCmd = getDeviceValue(deviceId, "lastReceiveData") 
   if (parseInt(lastReceiveCmd.slice(2, 4), 16) == 0x26 && lastReceiveCmd.slice(8, 10) == "01") {
     callToPage(11032, "升级成功后移出升级列表!", deviceId)
     removeDeviceFromList(deviceId)
@@ -106,13 +106,13 @@ export const disconnectedSLBDevice = (deviceId: string) => {
 
 }
 
-const SLBCheckDeviceVersion = (deviceId: string) => {
+const SLBCheckDeviceVersion = (deviceId) => {
   const cmd = newSegmMesg(MESG_OPCO_ISSU_VERS_REQU, false, "00", 1, 0)
   sendSLBCMD(deviceId, cmd)
 }
 
 // export const SLB
-const SLBRequestOTAStart = (deviceId: string, data: string) => {
+const SLBRequestOTAStart = (deviceId, data) => {
   //新版本固件 data.length：13，  收到数据：01210009 00 226203010500 0000
   //旧版本固件 data.length：9，   收到数据：01210005 00 00000100
   let versionS = "00000000"
@@ -143,7 +143,7 @@ const SLBRequestOTAStart = (deviceId: string, data: string) => {
   sendSLBCMD(deviceId, cmd)
 }
 
-const SLBSendOTAData = (deviceId: string) => {
+const SLBSendOTAData = (deviceId) => {
   //最后一组可能没有mBinsFrsz个数据包
   var actualFrame = mBinsFrsz
   const mtuSize = handleGetMTUSize() * 2 - 8//mtu是字节，这里是字符串，2倍关系，还要减去4字节头部
@@ -181,7 +181,7 @@ const SLBSendOTAData = (deviceId: string) => {
 
 }
 
-const newSegmMesg = (stepType: number, encr: boolean, data: string, totalSize: number, current: number) => {
+const newSegmMesg = (stepType, encr, data, totalSize, current) => {
   var packageSize = handleGetMTUSize() - MESG_HDER_SIZE  // 一包最大的长度
   var actualSize = Math.min(data.length / 2, packageSize) // 实际包长，最后一包没有packageSize
   var header = ToHexFormat(((encr ? 1 : 0) << 4) | (frameCount & 0x0F), 2)
@@ -193,7 +193,7 @@ const newSegmMesg = (stepType: number, encr: boolean, data: string, totalSize: n
   return header + data
 }
 
-export const sendSLBCMD = (deviceId: string, cmd: string) => {
+export const sendSLBCMD = (deviceId, cmd) => {
   var cmdTempArray = cmdTempMap[deviceId] || []
   cmdTempArray.push(cmd);
   cmdTempMap[deviceId] = cmdTempArray;
@@ -204,9 +204,9 @@ export const sendSLBCMD = (deviceId: string, cmd: string) => {
   sendSLBCMDWithOutCMDTemp(deviceId, cmd)
 }
 
-const sendSLBCMDWithOutCMDTemp = (deviceId: string, cmd: string) => {
+const sendSLBCMDWithOutCMDTemp = (deviceId, cmd) => {
   console.log("SLB CMD 发送数据：" + cmd)
-  handleWriteAction(cmd, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write", (value: string) => {
+  handleWriteAction(cmd, deviceId, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, "write", (value) => {
     var cmdTempArray = cmdTempMap[deviceId] || []
     if (cmdTempArray.length > 0) {
       let removedElement = cmdTempArray.shift()
@@ -221,13 +221,13 @@ const sendSLBCMDWithOutCMDTemp = (deviceId: string, cmd: string) => {
   })
 }
 
-const sendSLBData = (deviceId: string, cmd: string) => {
-  handleWriteAction(cmd, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse", (value: string) => {
+const sendSLBData = (deviceId, cmd) => {
+  handleWriteAction(cmd, deviceId, SLB_SERVICE_UUID, SLB_WRITEWithNoRsp_ID, "writeNoResponse", (value) => {
     console.log("SLB Data 数据发送成功：" + value)
   })
 }
 
-const updateDeviceKeyValue = (deviceId: string, keyStr: string, valueStr: string | number) => {
+const updateDeviceKeyValue = (deviceId, keyStr, valueStr) => {
   for (var i = 0; i < otaDeviceList.length; i++) {
     var deviceItem = otaDeviceList[i]
     if (deviceItem.deviceId == deviceId) {
@@ -238,7 +238,7 @@ const updateDeviceKeyValue = (deviceId: string, keyStr: string, valueStr: string
   }
 }
 
-const getDeviceValue = (deviceId: string, keyStr: string): string | number => {
+const getDeviceValue = (deviceId, keyStr) => {
   for (var i = 0; i < otaDeviceList.length; i++) {
     var deviceItem = otaDeviceList[i]
     if (deviceItem.deviceId == deviceId) {

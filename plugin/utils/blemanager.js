@@ -23,9 +23,9 @@ export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF12
 
 
 var mtusize = 0
-var mfilename: string //升级文件的名称
-var OTACallBack: Function | undefined = undefined  //升级过程中的回调
-export var otaDeviceList: any[] = []  //待升级设备
+var mfilename //升级文件的名称
+var OTACallBack = undefined  //升级过程中的回调
+export var otaDeviceList = []  //待升级设备
 
 /**
  * 扫描蓝牙设备
@@ -33,7 +33,7 @@ export var otaDeviceList: any[] = []  //待升级设备
  * @param devicesCall 找到设备后的回调，可能执行多次
  * @param startScanCall 开始扫描时的回调处理
  */
-export const handleSearchDevice = (repeat: boolean, devicesCall: Function, startScanCall: Function) => {
+export const handleSearchDevice = (repeat, devicesCall, startScanCall) => {
   var scanCall = () => {
     startScanBLEDevice(repeat, () => {
       // 开启扫描成功
@@ -53,7 +53,7 @@ export const handleSearchDevice = (repeat: boolean, devicesCall: Function, start
  * 停止扫描
  * @param call 
  */
-export const handleStopScanBleDevices = (call?: Function) => {
+export const handleStopScanBleDevices = (call) => {
   stopScanBleDevices(call)
 }
 
@@ -61,10 +61,10 @@ export const handleStopScanBleDevices = (call?: Function) => {
  * 连接蓝牙设备
  * @param deviceId 
  */
-export const handleConnectionBleDevice = (deviceId: string) => {
+export const handleConnectionBleDevice = (deviceId) => {
   connectionBleDevice(deviceId, () => {
     //建立连接成功
-    getBleDeviceServices(deviceId, (services: AnyArray) => {
+    getBleDeviceServices(deviceId, (services) => {
       //发现服务成功
       var serviceFlag = 0
       for (let item of services) {
@@ -96,8 +96,8 @@ export const handleConnectionBleDevice = (deviceId: string) => {
  * SLB模式下特性处理
  * @param deviceId 
  */
-const handleSLBCharacteristics = (deviceId: string) => {
-  getBleDeviceCharacteristics(deviceId, SLB_SERVICE_UUID, (characteristics: AnyArray) => {
+const handleSLBCharacteristics = (deviceId) => {
+  getBleDeviceCharacteristics(deviceId, SLB_SERVICE_UUID, (characteristics) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
@@ -120,7 +120,7 @@ const handleSLBCharacteristics = (deviceId: string) => {
         callToPage(11022, "SLB OTA准备好，开始交互!", deviceId)
         //准备好
         SLBReadyCall(deviceId)
-      }, (value: string) => {
+      }, (value) => {
         console.log("SLB模式下收到数据：" + value)
         SLBReceiveData(deviceId, value)
       })
@@ -134,8 +134,8 @@ const handleSLBCharacteristics = (deviceId: string) => {
  * SBH OTA模式下特性处理
  * @param deviceId 
  */
-const handleSBHOTACharacteristics = (deviceId: string) => {
-  getBleDeviceCharacteristics(deviceId, SBH_OTA_SERVICE_UUID, (characteristics: AnyArray) => {
+const handleSBHOTACharacteristics = (deviceId) => {
+  getBleDeviceCharacteristics(deviceId, SBH_OTA_SERVICE_UUID, (characteristics) => {
     var characterFlag = 0
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
@@ -156,7 +156,7 @@ const handleSBHOTACharacteristics = (deviceId: string) => {
       listenCharacteristicValueNotify(deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_NOTIFY_Characteristic, () => {
         callToPage(11020, "SBK App准备好，开始交互!", deviceId)
         SBKAppReadyCall(deviceId)
-      }, (value: string) => {
+      }, (value) => {
         console.log("App模式下收到数据：" + value)
         AppModeReceiveData(value, deviceId)
       })
@@ -170,7 +170,7 @@ const handleSBHOTACharacteristics = (deviceId: string) => {
       listenCharacteristicValueNotify(deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_NOTIFY_Characteristic, () => {
         callToPage(11021, "SBK OTA准备好，开始交互!", deviceId)
         SBKOTAReadyCall(deviceId)//准备好
-      }, (value: string) => {
+      }, (value) => {
         console.log("OTA模式下收到数据：" + value)
         SBKOTAReceiveData(deviceId, value.toUpperCase())
       })
@@ -180,7 +180,7 @@ const handleSBHOTACharacteristics = (deviceId: string) => {
   })
 }
 
-const handleMTUSize = (deviceId: string) => {
+const handleMTUSize = (deviceId) => {
   if (isAndroid) {
     wx.onBLEMTUChange(function (result) {
       console.log('蓝牙MTU发生变化, mtu is', result.mtu)
@@ -211,11 +211,11 @@ const handleMTUSize = (deviceId: string) => {
  * 监听蓝牙适配器和扫描状态
  * @param call 
  */
-export const handleListenBLEScan = (call: Function) => {
+export const handleListenBLEScan = (call) => {
   bleScanStateNotify(call)
 }
 
-export const disconnectedDevice = (deviceId: string) => {
+export const disconnectedDevice = (deviceId) => {
   if (mfilename.endsWith("hex") || mfilename.endsWith("hex16")) {
     disconnectedSBKDevice(deviceId)
   }else if(mfilename.endsWith("bin")){
@@ -227,7 +227,7 @@ export const disconnectedDevice = (deviceId: string) => {
  * 重新设置监听蓝牙设备特性接收数据的回调方法
  * @param call 
  */
-export const handleListenBLEReceiveData = (call: Function) => {
+export const handleListenBLEReceiveData = (call) => {
   bleReceiveDataCallNotify(call)
 }
 
@@ -239,7 +239,7 @@ export const handleGetMTUSize = () => {
 }
 
 // 选择升级文件
-export const selectOTAFile = (fileName: string) => {
+export const selectOTAFile = (fileName) => {
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName
@@ -253,7 +253,7 @@ export const selectOTAFile = (fileName: string) => {
 }
 
 // 选择要升级的设备
-export const selectOTADevice = (deviceList: any[]) => {
+export const selectOTADevice = (deviceList) => {
   if (mfilename == undefined) {
     callToPage(10006, "操作失败，未选择升级文件！")
     return
@@ -280,15 +280,15 @@ export const selectOTADevice = (deviceList: any[]) => {
 }
 
 // 业务层监听回调
-export const handleListenOTACallBack = (call: Function) => {
+export const handleListenOTACallBack = (call) => {
   OTACallBack = call
 }
 
 // SDK内部，其他类往业务层传递消息
-export const callToPage = (errCode: Number, errMsg: string, deviceID?: string) => {
+export const callToPage = (errCode, errMsg, deviceID) => {
   if (OTACallBack != undefined) OTACallBack( errCode, errMsg, deviceID)
 }
 
-export const removeDeviceFromList = (deviceId: string) => {
+export const removeDeviceFromList = (deviceId) => {
   otaDeviceList = otaDeviceList.filter(item => item.deviceId !== deviceId);
 }

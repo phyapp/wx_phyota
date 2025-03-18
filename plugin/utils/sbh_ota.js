@@ -8,18 +8,18 @@ import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexF
 var app = getApp()
 var isAndroid = app.globalData.isAndroid === true
 
-var mFileName: string //升级文件的名称
-var otaDataArr: AnyArray = [] as AnyArray // 拆分后的升级文件数据，每个元素是一个分区
+var mFileName //升级文件的名称
+var otaDataArr = []  // 拆分后的升级文件数据，每个元素是一个分区
 
-var fileProductID: string
-var fileBooterVerson: string
+var fileProductID
+var fileBooterVerson
 
-var flash_addr: number = 0
+var flash_addr = 0
 
-var partitionIndex: number = 0
-var blockIndex: number = 0
+var partitionIndex = 0
+var blockIndex = 0
 
-let cmdTempMap: { [key: string]: any[] } = {};  //指令缓存
+let cmdTempMap = {};  //指令缓存
 
 /*--------- OTADataType ------*/
 const NoneType = 0
@@ -28,9 +28,9 @@ const OTAType = 10
 const OTACompleteType = 19
 const AppOverType = 20
 
-var MAXReconnectTime: number = 4
+var MAXReconnectTime = 4
 
-export const SBHSelectedFile = (mPath: string) => {
+export const SBHSelectedFile = (mPath) => {
   if (mFileName == mPath) {
     console.log("文件相同，没有更改！")
     return
@@ -39,11 +39,11 @@ export const SBHSelectedFile = (mPath: string) => {
   otaDataArr = []
   fileProductID = ""
   fileBooterVerson = ""
-  readSBHFileHandle(mFileName, (data: string) => {
+  readSBHFileHandle(mFileName, (data) => {
     var fileLineArray = data.toUpperCase().split("\n")
-    var baseAddress: string = "" //由baseAddress变为真实行数据的地址
+    var baseAddress = "" //由baseAddress变为真实行数据的地址
     var isUpdateBaseflag = true
-    var tempStr: string = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
+    var tempStr = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
     for (var i = 0; i < fileLineArray.length; i++) {
       var lineData = fileLineArray[i] //每一行的数据
       var dataType = lineData.slice(7, 9) //每一行的数据类型
@@ -74,7 +74,7 @@ export const SBHSelectedFile = (mPath: string) => {
 }
 
 // 将文件放到Partition封装起来，获取PID和VID
-const addPartitionToArr = (tempStr: string, baseAddress: string) => {
+const addPartitionToArr = (tempStr, baseAddress) => {
   if (tempStr.length == 0) return
   var partitionLength = tempStr.length
   var checkSum = calculateCheckSum(tempStr)
@@ -93,13 +93,13 @@ const addPartitionToArr = (tempStr: string, baseAddress: string) => {
 }
 
 // APP模式Enable成功，准备好
-export const SBKAppReadyCall = (deviceId: string) => {
+export const SBKAppReadyCall = (deviceId) => {
   updateDeviceKeyValue(deviceId, "OTAType", AppType)
   sendSBKCMD(deviceId, "02")
 }
 
 //开始App模式到OTA模式的切换 
-const SBHAppModeStart = (deviceId: string) => {
+const SBHAppModeStart = (deviceId) => {
   if (mFileName.endsWith("res")) {
     sendSBKCMD(deviceId, "0103")
   } else if (mFileName.endsWith("hex") || mFileName.endsWith("hex16")) {
@@ -114,13 +114,13 @@ const SBHAppModeStart = (deviceId: string) => {
 }
 
 // OTA模式Enable成功，准备好
-export const SBKOTAReadyCall = (deviceId: string) => {
+export const SBKOTAReadyCall = (deviceId) => {
   updateDeviceKeyValue(deviceId, "OTAType", OTAType)
   SBHRequestOTAStart(deviceId)
 }
 
 // SBK设备GATT连接断开
-export const disconnectedSBKDevice = (deviceId: string) => {
+export const disconnectedSBKDevice = (deviceId) => {
   var cmdTempArray = cmdTempMap[deviceId] || []
   if (cmdTempArray.length > 0) {
     console.log("断连时移除未确认的指令数：" + cmdTempArray.length)
@@ -168,20 +168,20 @@ const rescan = () => {
   callToPage(10009, "开始二次扫描...")
   let repeat = true
   //监听扫描到的设备，将设备显示到界面上
-  handleSearchDevice(repeat, (devices: AnyArray) => {
+  handleSearchDevice(repeat, (devices) => {
     for (var i = 0; i < devices.length; i++) {
       let item = devices[i]
       if (item.advertisData == undefined || item.name.length == 0) {
         continue
       }
-      var otamac: string = ""
+      var otamac = ""
       if (isAndroid) {
         otamac = item.deviceId
       } else {
         otamac = getMACFromAdvertisData(item.advertisData)
       }
       console.log(item.name + "," + item.advertisData + ",第" + i + "个设备：" + otamac)
-      var needRescan: boolean = false //只要有一个App模式设备，没有找到+1的OTA设备，就不结束二次扫描
+      var needRescan = false //只要有一个App模式设备，没有找到+1的OTA设备，就不结束二次扫描
       for (var j = 0; j < otaDeviceList.length; j++) {
         var deviceItem = otaDeviceList[j]
         if (checkAPPOTAMAC(deviceItem["mac"], otamac) && deviceItem["OTAType"] == AppOverType) {
@@ -206,7 +206,7 @@ const rescan = () => {
 }
 
 // 从OTA模式开始升级
-const SBHRequestOTAStart = (deviceId: string) => {
+const SBHRequestOTAStart = (deviceId) => {
   if (handleGetMTUSize() < 20) {
     console.log("MTU Size大小异常")
     return
@@ -226,13 +226,13 @@ const SBHRequestOTAStart = (deviceId: string) => {
 }
 
 //OTA模式开始时，先发送Partition个数
-const sendPartitionCount = (deviceId: string, length: number) => {
+const sendPartitionCount = (deviceId, length) => {
   let cmdStr = "01" + ToHexFormat(length, 2) + "00"
   sendSBKCMD(deviceId, cmdStr)
 }
 
 //收到返回的0x0081,开始发送升级文件信息，flash地址
-const sendPartitionMessage = (deviceId: string) => {
+const sendPartitionMessage = (deviceId) => {
   if (partitionIndex >= otaDataArr.length) {
     message("partitionIndex出错了！")
     return
@@ -248,7 +248,7 @@ const sendPartitionMessage = (deviceId: string) => {
   sendSBKCMD(deviceId, cmdStr)
 }
 
-const markpartitioncmd = (index: number, flash_add: number, run_addr: string, size: number, checkSum: number): string => {
+const markpartitioncmd = (index, flash_add, run_addr, size, checkSum) => {
   var fa = reversalStr(ToHexFormat(flash_add, 8), 8)
   var ra = reversalStr(run_addr, 8)
   var sz = reversalStr(ToHexFormat(size, 8), 8)
@@ -257,7 +257,7 @@ const markpartitioncmd = (index: number, flash_add: number, run_addr: string, si
 }
 
 // 开始发送升级文件数据
-const SBHSendOTAData = (deviceId: string) => {
+const SBHSendOTAData = (deviceId) => {
   if (partitionIndex >= otaDataArr.length) {
     console.log("数据已经发送完毕")
     return
@@ -299,19 +299,19 @@ const SBHSendOTAData = (deviceId: string) => {
 }
 
 //发送Reboot重启指令
-const sendReboot = (deviceId: string) => {
+const sendReboot = (deviceId) => {
   sendSBKCMD(deviceId, "04")
 }
 
 // App模式下收到设备Notify数据
-export const AppModeReceiveData = (value: string, deviceId: string) => {
+export const AppModeReceiveData = (value, deviceId) => {
   if (value == "00") {
     console.log("允许升级。")
     SBHAppModeStart(deviceId)
   } else {
     let cmdTempArray = cmdTempMap[deviceId] || []
     if (cmdTempArray[0] == "02") {
-      var appmac: string = getMACFromCommand(value)
+      var appmac = getMACFromCommand(value)
       console.log("获取到MAC地址：" + appmac)
       updateDeviceKeyValue(deviceId, "mac", appmac)
       if (fileProductID.length > 0 && fileBooterVerson.length > 0) {
@@ -324,7 +324,7 @@ export const AppModeReceiveData = (value: string, deviceId: string) => {
 }
 
 // OTA模式下收到设备Notify数据
-export const SBKOTAReceiveData = (deviceId: string, data: string) => {
+export const SBKOTAReceiveData = (deviceId, data) => {
   updateDeviceKeyValue(deviceId, "lastReceiveData", data)
   switch (data) {
     case "0081":
@@ -375,7 +375,7 @@ export const SBKOTAReceiveData = (deviceId: string, data: string) => {
   }
 }
 
-const sendSBKCMD = (deviceId: string, cmd: string) => {
+const sendSBKCMD = (deviceId, cmd) => {
   var cmdTempArray = cmdTempMap[deviceId] || []
   cmdTempArray.push(cmd);
   cmdTempMap[deviceId] = cmdTempArray;
@@ -386,9 +386,9 @@ const sendSBKCMD = (deviceId: string, cmd: string) => {
   sendSBKCMDWithOutCMDTemp(deviceId, cmd)
 }
 
-const sendSBKCMDWithOutCMDTemp = (deviceId: string, cmd: string) => {
+const sendSBKCMDWithOutCMDTemp = (deviceId, cmd) => {
   console.log("SBK CMD 发送数据：" + cmd)
-  handleWriteAction(cmd, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", (value: string) => {
+  handleWriteAction(cmd, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, "write", (value) => {
     console.log("SBK CMD 成功发送数据：" + value)
     var cmdTempArray = cmdTempMap[deviceId] || []
     if (cmdTempArray.length > 0) {
@@ -420,14 +420,14 @@ const sendSBKCMDWithOutCMDTemp = (deviceId: string, cmd: string) => {
   })
 }
 
-const sendSBKData = (deviceId: string, cmd: string) => {
+const sendSBKData = (deviceId, cmd) => {
   console.log(deviceId + " SBK Data 数据发送:" + cmd)
-  handleWriteAction(cmd, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse", (value: string) => {
+  handleWriteAction(cmd, deviceId, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_WithNoResponse, "writeNoResponse", (value) => {
     console.log("SBK Data 数据发送成功：" + value)
   })
 }
 
-const updateDeviceKeyValue = (deviceId: string, keyStr: string, valueStr: string | number) => {
+const updateDeviceKeyValue = (deviceId, keyStr, valueStr) => {
   for (var i = 0; i < otaDeviceList.length; i++) {
     var deviceItem = otaDeviceList[i]
     if (deviceItem.deviceId == deviceId) {
@@ -438,7 +438,7 @@ const updateDeviceKeyValue = (deviceId: string, keyStr: string, valueStr: string
   }
 }
 
-const getDeviceValue = (deviceId: string, keyStr: string): string | number => {
+const getDeviceValue = (deviceId, keyStr) => {
   for (var i = 0; i < otaDeviceList.length; i++) {
     var deviceItem = otaDeviceList[i]
     if (deviceItem.deviceId == deviceId) {

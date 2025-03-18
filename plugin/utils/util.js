@@ -1,4 +1,4 @@
-export const formatTime = (date: Date) => {
+export const formatTime = (date) => {
   const year = date.getFullYear()
   const month = date.getMonth() + 1
   const day = date.getDate()
@@ -14,7 +14,7 @@ export const formatTime = (date: Date) => {
   )
 }
 
-const formatNumber = (n: number) => {
+const formatNumber = (n) => {
   const s = n.toString()
   return s[1] ? s : '0' + s
 }
@@ -27,7 +27,7 @@ const formatNumber = (n: number) => {
  * showCancel 是否显示取消按钮
  * title 标题
  */
-export const message = (content: string, call?: Function, showCancel = false, title = "提示") => {
+export const message = (content, call, showCancel = false, title = "提示") => {
   wx.showModal({
     title,
     content,
@@ -57,7 +57,7 @@ export const loading = (bool = true, title = "数据加载中...", mask = true) 
 }
 
 
-export const getMACFromAdvertisData = (advertisData: ArrayBuffer): string => {
+export const getMACFromAdvertisData = (advertisData) => {
   let str = ab2hex(advertisData)
   if (str.length < 16) return ""
   var mac = str.slice(14, 16) + ":" + str.slice(12, 14) + ":" + str.slice(10, 12)
@@ -65,7 +65,7 @@ export const getMACFromAdvertisData = (advertisData: ArrayBuffer): string => {
   return mac.toUpperCase()
 }
 
-export const getMACFromCommand = (str: string) => {
+export const getMACFromCommand = (str) => {
   if (str.length < 16) return ""
   var mac = str.slice(12, 14) + ":" + str.slice(10, 12) + ":" + str.slice(8, 10) + ":" + str.slice(6, 8) + ":" + str.slice(4, 6) + ":" + str.slice(2, 4)
   return mac.toUpperCase()
@@ -74,7 +74,7 @@ export const getMACFromCommand = (str: string) => {
 /**
  * ArrayBuffer转十六进制字符
  */
-export const ab2hex = (buffer: ArrayBuffer) => {
+export const ab2hex = (buffer) => {
   let hexArr = Array.prototype.map.call(
     new Uint8Array(buffer), (bit) => {
       return ('00' + bit.toString(16)).slice(-2)
@@ -86,7 +86,7 @@ export const ab2hex = (buffer: ArrayBuffer) => {
  * 十六进制字符串转ArrayBuffer
  * hexString : 十六进制字符串
  */
-export const blueToothWriteValue = (hexString: string) => {
+export const blueToothWriteValue = (hexString) => {
   let decimal = hexToByteArray(hexString)
   return decimalToBinary(decimal, Math.ceil(hexString.length / 2))
 }
@@ -95,7 +95,7 @@ export const blueToothWriteValue = (hexString: string) => {
  * 十六进制字符串转Byte数组
  * hexString : 十六进制字符串
  */
-export const hexToByteArray = (hexString: string) => {
+export const hexToByteArray = (hexString) => {
   let array = []
   if (hexString && hexString.length > 0) {
     let length = hexString.length
@@ -112,7 +112,7 @@ export const hexToByteArray = (hexString: string) => {
 /**
  * Byte数组转ArrayBuffer
 */
-export const decimalToBinary = (decimalArray: AnyArray, length: number) => {
+export const decimalToBinary = (decimalArray, length) => {
   let buffer = new ArrayBuffer(length)
   if (decimalArray.length > 0) {
     let dataView = new DataView(buffer)
@@ -129,7 +129,7 @@ export const decimalToBinary = (decimalArray: AnyArray, length: number) => {
  * @param {number} length 
  * @return 16进制字符串
  */
-export const ToHexFormat = (original: number, length: number = 4): string => {
+export const ToHexFormat = (original, length = 4) => {
   if (original == undefined) {
     console.log("original 未定义")
     return ""
@@ -149,7 +149,7 @@ export const ToHexFormat = (original: number, length: number = 4): string => {
  * originalStr=“123456”，length=8,反转后的结果为 “56341200”
  * originalStr=“123456”，length=6,反转后的结果为 “563412”
  */
-export const reversalStr = (originalStr: string, length: number) => {
+export const reversalStr = (originalStr, length) => {
   var result = ""
   var tempStr = originalStr
   while (tempStr.length < length) {
@@ -162,7 +162,7 @@ export const reversalStr = (originalStr: string, length: number) => {
 }
 
 
-export const crc16_CCITT = (str: string) => {
+export const crc16_CCITT = (str) => {
   var crc = 0xFFFF
   let length = str.length
   for (let index = 0; index < length; index++) {
@@ -183,7 +183,7 @@ export const crc16_CCITT = (str: string) => {
  * @param appmac 
  * @param otamac 
  */
-export const checkAPPOTAMAC = (appmac: string, otamac: string): boolean => {
+export const checkAPPOTAMAC = (appmac, otamac) => {
   if (appmac.length != 17 || otamac.length != 17) return false
   for (var i = 0; i < 13; i = i + 3) {
     let value1 = parseInt(appmac.slice(i, i + 2), 16)
@@ -196,7 +196,7 @@ export const checkAPPOTAMAC = (appmac: string, otamac: string): boolean => {
   else return false
 }
 
-export const calculateCheckSum = (dataStr: string) => {
+export const calculateCheckSum = (dataStr) => {
   var number = 0
   for (var j = 0; j < dataStr.length; j = j + 2) {
     number ^= parseInt(dataStr.slice(j, j + 2), 16)

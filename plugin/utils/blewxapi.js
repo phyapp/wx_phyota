@@ -4,20 +4,20 @@ import { callToPage, disconnectedDevice } from './blemanager'
 
 export const CONNECT_TIME_OUT = 10000
 
-var bleScanCall: Function
-var bleReceiveDataCall: Function
-var isListenBleConnection: boolean = false //蓝牙连接状态监听标志
-export var connectedArray: AnyArray = [] //连接过和断开连接的数组
+var bleScanCall
+var bleReceiveDataCall
+var isListenBleConnection = false //蓝牙连接状态监听标志
+export var connectedArray = [] //连接过和断开连接的数组
 
 /**
   * 获取蓝牙适配器状态，如果获取失败，则初始化蓝牙模块。如果获取成功，执行成功的回调！进一步判断是否需要执行scanCall。
   * noscanCall : 获取蓝牙适配器成功后，未在扫描情况下，执行回调操作。
   * scaningCall : 当前处于扫描状态，执行回调方法。
   */
-export const confirmOpenBleAdapter = (noscanCall: Function, scaningCall: Function) => {
+export const confirmOpenBleAdapter = (noscanCall, scaningCall) => {
   initBleAdapter(() => {
     wx.getBluetoothAdapterState({
-      success: function (res) {
+      success (res) {
         if (res.available) {
           startListenBLEConnectionState()
           if (res.discovering) {
@@ -28,7 +28,7 @@ export const confirmOpenBleAdapter = (noscanCall: Function, scaningCall: Functio
         } else {
           callToPage(10001, '蓝牙适配器不可用')
         }
-      }, fail: function (res) {
+      }, fail (res) {
         callToPage(10001, "获取蓝牙适配器状态失败:" + res.errCode + "," + res.errMsg)
       }
     })
@@ -41,7 +41,7 @@ export const confirmOpenBleAdapter = (noscanCall: Function, scaningCall: Functio
   * successCall : 成功后，要执行的回调操作。
   * errorCall : 失败后，要执行的回调操作。
   */
-const initBleAdapter = (successCall: Function) => {
+const initBleAdapter = (successCall) => {
   wx.openBluetoothAdapter({
     mode: "central",
     success: () => {
@@ -56,7 +56,7 @@ const initBleAdapter = (successCall: Function) => {
  * 监听蓝牙适配器状态和扫描状态
  * @param call 
  */
-export const bleScanStateNotify = (call: Function) => {
+export const bleScanStateNotify = (call) => {
   if (bleScanCall == undefined) {
     wx.onBluetoothAdapterStateChange(function (res) {
       if (res.available && res.discovering) {
@@ -81,7 +81,7 @@ export const bleScanStateNotify = (call: Function) => {
  * @param successCall 开启扫描成功
  * @param errorCall 适配器异常回调
  */
-export const startScanBLEDevice = (repeat: boolean, successCall: Function) => {
+export const startScanBLEDevice = (repeat, successCall) => {
   var scanCall = () => {
     wx.startBluetoothDevicesDiscovery({
       allowDuplicatesKey: repeat,
@@ -115,7 +115,7 @@ const disconnectAllConnectedArray = () => {
 }
 
 //断开连接的回调执行后，执行这段代码
-const removeFromConnectedArray = (deviceId: string) => {
+const removeFromConnectedArray = (deviceId) => {
   const index = connectedArray.findIndex((item) => {
     return deviceId == item.deviceId
   })
@@ -132,7 +132,7 @@ const removeFromConnectedArray = (deviceId: string) => {
  * 使用场景：1.需要断开当前已经连接的设备 2.查找某个设备是否在连接中。
  * call ：将所有设备作为参数返回到call方法处理。
  */
-export const getConnectedDevices = (call: Function) => {
+export const getConnectedDevices = (call) => {
   wx.getBluetoothDevices({
     success: (res) => {
       console.log("已连接蓝牙设备:" + res.devices.length + "个")
@@ -149,7 +149,7 @@ export const getConnectedDevices = (call: Function) => {
  * @param successCall 成功获取到定位信息
  * @param errorCall 未能获取到手机位置信息
  */
-export const checkLocation = (successCall: Function) => {
+export const checkLocation = (successCall) => {
   wx.getLocation({
     success: () => {
       console.log("安卓端获取定位成功!")
@@ -165,7 +165,7 @@ export const checkLocation = (successCall: Function) => {
  * 停止扫描查询设备
  * call:成功停止后，需要执行的方法
 */
-export const stopScanBleDevices = (call?: Function) => {
+export const stopScanBleDevices = (call) => {
   confirmOpenBleAdapter(() => {
     if (call != undefined) call()
   }, () => {
@@ -184,7 +184,7 @@ export const stopScanBleDevices = (call?: Function) => {
  * 系统返回的 name 字段会改为从蓝牙设备上获取到的 GattName。若需要动态改变设备名称并展示，建议使用 localName 字段。
  * call : 回调函数,每查询到一个合适的就调用
  */
-export const listenDeviceFound = (call: Function) => {
+export const listenDeviceFound = (call) => {
   wx.onBluetoothDeviceFound((result) => {
     console.log("新搜索到的蓝牙 " + result.devices.length + "个")
     call(result.devices)
@@ -218,7 +218,7 @@ export const startListenBLEConnectionState = () => {
  * deviceId : 设备ID
  * call : 回调方法
  */
-export const connectionBleDevice = (deviceId: string, successCall: Function) => {
+export const connectionBleDevice = (deviceId, successCall) => {
   stopScanBleDevices()
   callToPage(11001, "连接蓝牙设备!", deviceId)
   wx.createBLEConnection({
@@ -245,7 +245,7 @@ export const connectionBleDevice = (deviceId: string, successCall: Function) => 
  * @param successCall 会将services返回
  * @param errorCall 
  */
-export const getBleDeviceServices = (deviceId: string, successCall: Function) => {
+export const getBleDeviceServices = (deviceId, successCall) => {
   wx.getBLEDeviceServices({
     deviceId: deviceId,
     success: (res) => {
@@ -264,7 +264,7 @@ export const getBleDeviceServices = (deviceId: string, successCall: Function) =>
  * @param successCall 接口调用成功的回调函数
  * @param errorCall 接口调用失败的回调函数
  */
-export const getBleDeviceCharacteristics = (deviceId: string, serviceId: string, successCall: Function) => {
+export const getBleDeviceCharacteristics = (deviceId, serviceId, successCall) => {
   wx.getBLEDeviceCharacteristics({
     deviceId: deviceId,
     serviceId: serviceId,
@@ -281,7 +281,7 @@ export const getBleDeviceCharacteristics = (deviceId: string, serviceId: string,
  * 每个页面可能需要设置自己收到数据后的处理方法
  * @param call 处理蓝牙连接的回调方法。（可以多次修改）
  */
-export const bleReceiveDataCallNotify = (call: Function) => {
+export const bleReceiveDataCallNotify = (call) => {
   bleReceiveDataCall = call
 }
 
@@ -290,7 +290,7 @@ export const bleReceiveDataCallNotify = (call: Function) => {
  * basis : 设备基本信息
  * call: 回调函数
  */
-export const listenCharacteristicValueNotify = (deviceId: string, serviceId: string, characteristicId: string, bleReadyCall: Function, receiveDataCall: Function) => {
+export const listenCharacteristicValueNotify = (deviceId, serviceId, characteristicId, bleReadyCall, receiveDataCall) => {
   bleReceiveDataCall = receiveDataCall
   wx.notifyBLECharacteristicValueChange({
     deviceId,
@@ -311,7 +311,7 @@ export const listenCharacteristicValueNotify = (deviceId: string, serviceId: str
   })
 }
 
-export const readCharacteristic = (deviceId: string, serviceId: string, characteristicId: string) => {
+export const readCharacteristic = (deviceId, serviceId, characteristicId) => {
   // 必须在这里的回调才能获取
   wx.onBLECharacteristicValueChange( (characteristic) => {
     console.log('收到读特性的数据:' + ab2hex(characteristic.value))
@@ -331,7 +331,7 @@ export const readCharacteristic = (deviceId: string, serviceId: string, characte
  * 关闭蓝牙连接
  * @param deviceId 
  */
-export const closeBLEConnection = (deviceId: string) => {
+export const closeBLEConnection = (deviceId) => {
   wx.closeBLEConnection({
     deviceId,
     success(res) {
@@ -348,7 +348,7 @@ export const closeBLEConnection = (deviceId: string) => {
  * value : 二进制数组
  * call : 回调方法
  */
-export const handleWriteAction = (value: string, deviceId: string, serviceId: string, characteristicId: string, wType: any, successCall: Function) => {
+export const handleWriteAction = (value, deviceId, serviceId, characteristicId, wType, successCall) => {
   let binaryValue = blueToothWriteValue(value)
   wx.writeBLECharacteristicValue({
     deviceId,
