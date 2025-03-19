@@ -1,189 +1,208 @@
-const plugin = requirePlugin('hello-plugin')
+
+const Plugin = requirePlugin('phyota-plugin')
+
+var app = getApp()
+var isAndroid = app.globalData.isAndroid === true
+
 Page({
 
   /**
    * 页面的初始数据
    */
   data: {
-    motto: '还未选择文件',
-    fileList: [] ,
-    deviceId: "" ,
-    type: -1
+    deviceList: [],
+    scanState: "初始化中...",
+    tipTextStr: "请选择文件",
+    isScaning: false,
   },
 
   /**
    * 生命周期函数--监听页面加载
    */
-  onLoad(options) {
-    if (options.deviceId == undefined) wx.navigateBack()
-    this.data.deviceId = options.deviceId
-    if (options.type != undefined) this.data.type = parseInt(options.type)
-    if (options.name != undefined) this.data.deviceName = options.name
-    this.readFileTap()
+  onLoad() {
+    //打开页面就开始扫描
+    this.searchDevices()
+    //监听BLE扫描状态
+    Plugin.PHYOTA.handleListenBLEScan((res) => {
+      if (res.available && res.discovering) {
+        this.data.isScaning = true
+        this.setData({ scanState: "停止扫描" })
+      } else if (res.available && !res.discovering) {
+        this.data.isScaning = false
+        this.setData({ scanState: "开始扫描" })
+      } else {
+        this.data.isScaning = false
+        this.setData({ scanState: "蓝牙已关闭" })
+      }
+    })
+
+    Plugin.PHYOTA.handleListenOTACallBack((errCode, errMsg, deviceID ) => {
+      console.log((deviceID==undefined? "蓝牙适配器":deviceID) + " " + errCode + ":" + errMsg)
+      this.setData({ tipTextStr: errMsg })
+      if (errCode == 10003) { //获取定位权限失败
+        this.setData({ scanState: "开始扫描" })
+        this.checkLocationAuth()
+      }else if (errCode == 10001) {
+        this.checkBLEAuth()
+      }
+    })
+
   },
 
+  onHide() {
+    if (this.data.isScaning) {
+      Plugin.PHYOTA.handleStopScanBleDevices()
+    }
+  },
   
   //界面按钮事件，选择一个文件进行升级
-  selectFileTap(e) {
+  selectFileTap() {
+    wx.navigateTo({
+      url: '../index/index',
+    })
+  },
+
+  selectedFile(name) {
+    this.setData({ tipTextStr: "您选择的升级文件是：" + name, })
+    Plugin.Util.loading(true, "文件解析中...")
+    Plugin.PHYOTA.selectOTAFile(name,isAndroid)
+    Plugin.Util.loading(false)
+  },
+
+  searchDevices() {
+    //扫描的设备是否重复上报
+    let repeat = true
+    //监听扫描到的设备，将设备显示到界面上
+    Plugin.PHYOTA.handleSearchDevice(repeat, isAndroid, this.handleScanedDevice, () => {
+      //开启扫描成功
+      this.setData({ scanState: "停止扫描" })
+    })
+  },
+
+  handleScanedDevice(devices) {
+    var { deviceList } = this.data
+    var date = new Date().getTime()
+    for (var i = 0; i < devices.length; i++) {
+      let item = devices[i]
+      //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
+      if (!item.name && !item.localName) {
+        continue
+      }
+      
+      if(isAndroid){
+        item.mac = item.deviceId;
+      }else if (item.advertisData != undefined) {
+        item.mac = Plugin.Util.getMACFromAdvertisData(item.advertisData)
+      }
+
+      item.date = date
+      //判断设备是否是第一次发现
+      const index = deviceList.findIndex((oldItem) => {
+        return oldItem.deviceId == item.deviceId
+      })
+      if (index == -1) {
+        deviceList.push(item)
+      } else {
+        deviceList[index] = item
+      }
+    }
+    deviceList = deviceList.filter(item =>
+      date - item.date < 5000
+    )
+
+    deviceList = deviceList.sort((obj1, obj2) => {
+      var v1 = obj1.RSSI
+      var v2 = obj2.RSSI
+      return v2 - v1
+    })
+    this.setData({ deviceList })
+
+  },
+
+
+  startOrStopScanTap() {
+    if (this.data.scanState == "初始化中...") return
+    if (this.data.isScaning) {
+      Plugin.PHYOTA.handleStopScanBleDevices()
+    } else {
+      this.searchDevices()
+    }
+  },
+
+  connectAction(e) {
+    Plugin.PHYOTA.handleStopScanBleDevices()
     let item = e.currentTarget.dataset.item
-    plugin.message("您选择的是：" + item + ",确定开始OTA升级吗？", () => {
-      plugin.handleSetMTUSize(237)
-      plugin.setTimeInterval(40)//在6202的IC中建议设置为40ms，在6212及以后的芯片建议20ms，不设置默认20ms
-      if (this.data.type == plugin.SLBOTAType && item.endsWith(".bin")) {
-        plugin.SLBSelectedFile(item, this.data.deviceId)
-        plugin.SLBListenProgress((progressStr) => {
-          this.setData({ motto: progressStr })
-        })
-        plugin.SLBListenOTAComplete(() => {
-          plugin.message("收到固件端确认，升级成功", () => {
-            wx.navigateBack()
-          })
-        })
-      } else if (this.data.type == plugin.SBHOTAType && (item.endsWith("hex") || item.endsWith("hex16"))) {
-        console.log("Single Band OTA 模式")
-        //针对升级失败后，直接从OTA模式升级的场景！
-        //如果需要自定义OTA模式下的蓝牙名：其一
-        // var customOTAName = "LFTB-S-01-0TA"
-        // if(this.data.deviceName == customOTAName){
-        //   plugin.handleSetMTUSize(182)
-        // }
-        
-        plugin.SBHSelectedFile(item, this.data.deviceId)
-        plugin.SBHListenProgress((progressStr) => {
-          this.setData({ motto: progressStr })
-        })
-        plugin.SBHListenOTAComplete(() => {
-          plugin.message("收到固件端确认，升级成功", () => {
-            wx.navigateBack()
-          })
-        })
-      } else if (this.data.type == plugin.SBHAPPType && (item.endsWith("hex") || item.endsWith("hex16"))) {
-        //如果需要自定义OTA模式下的蓝牙名：其二
-        //plugin.setCustomNameMTU("LFTB-S-01-0TA",182)
-
-        plugin.SBHAppModeStart(item, this.data.deviceId)
-        plugin.SBHListenProgress((progressStr) => {
-          this.setData({ motto: progressStr })
-        })
-        plugin.SBHListenOTAComplete(() => {
-          plugin.message("收到固件端确认，升级成功", () => {
-            wx.navigateBack()
-          })
-        })
-      } else if (item.endsWith("hexe16") && (this.data.type == plugin.SBHAPPType)) {
-        console.log("加密模式 App模式")
-      } else if (item.endsWith("hexe16") && (this.data.type == plugin.SBHOTAType)) {
-        console.log("加密模式 OTA模式")
-      } else {
-        this.setData({ motto: "类型："+ this.data.type + ", 文件："+item})
-        plugin.message("升级方式与文件格式未支持！")
-      }
-      this.setData({ motto: "正在处理中，请等待!!!" })
+    Plugin.Util.message("您选择的是：" + item.name + ",确定开始OTA升级吗？", () => {
+      Plugin.PHYOTA.selectOTADevice([item])
     }, true, "请确认")
+
   },
 
-  //第二种OTA逻辑，从服务器获取文件，直接传递字符串数据给插件
-  getDataTap() {
-    this.setData({ motto: "从服务器获取文件中" })
-    var params = new Map();
-    params.set("token", "eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJhdWQiOiIxNSJ9.spN26zW2TQG0UIf_ng2CdbZ6fapABZ1Y4UPoECr2ykc");
-    wx.request({
-      url: "http://192.168.0.75:8081/file/downloadFile?fileId=f90ba8a0d6b44b899a8f1f944e4b27aa",
-      data: params,
-      method: 'GET',
-      success: (result) => {
-        //console.log("result  *******************************  :" + result.data)
-        this.setData({ motto: "成功获取到文件" })
-        this.serverDataHandle(result.data);
-      },
-      fail: (result) => {
-        console.log("fail  *******************************   : " + JSON.stringify(result));
-      }
-    })
-  },
-  //从服务器获取数据后的第二步，支持SLBOTA和 Single Bank
-  serverDataHandle(data) {
-
-    if (this.data.type == plugin.SBHOTAType) {
-      console.log("Single Band OTA 模式")
-      plugin.handleSBHFileDataSplit(data, true, this.data.deviceId, this.data.type)
-      plugin.SBHListenProgress((progressStr) => {
-        this.setData({ motto: progressStr })
-      })
-      plugin.SBHListenOTAComplete(() => {
-        plugin.message("收到固件端确认，升级成功", () => {
-          wx.navigateBack()
-        })
-      })
-    } else if (this.data.type == plugin.SBHAPPType) {
-      plugin.SBHAppModeStart("hex", this.data.deviceId, data)
-      plugin.SBHListenProgress((progressStr) => {
-        this.setData({ motto: progressStr })
-      })
-      plugin.SBHListenOTAComplete(() => {
-        plugin.message("收到固件端确认，升级成功", () => {
-          wx.navigateBack()
-        })
-      })
-    }else {
-      plugin.handleSetMTUSize(237)
-      plugin.SLBSelectedData(data, this.data.deviceId)
-      plugin.SLBListenProgress((progressStr) => {
-        this.setData({ motto: progressStr })
-      })
-      plugin.SLBListenOTAComplete(() => {
-        plugin.message("收到固件端确认，升级成功", () => {
-          wx.navigateBack()
-        })
-      })
-    }
-  },
-
-
-  //界面按钮事件，从会话框选择文件
-  choiceFileTap() {
-    this.copyFileFromWXMessage((myfile) => {
-      var result = "文件名:" + myfile.name + ",\n大小:" + myfile.size
-      console.log(result)
-      this.setData({ motto: result })
-      this.readFileTap()
-    })
-  },
-
-  /**
- * 从微信会话框中选择升级文件，默认将文件拷贝到升级
- * @param call 
- */
-copyFileFromWXMessage (call) {
-  wx.chooseMessageFile({
-    count: 1,
-    type: 'file',
-    extension: ['hex16', 'hex', 'bin'],
-    success(res) {
-      const myfile = res.tempFiles[0]
-      plugin.copyFileToUserEnv(myfile.path, myfile.name, () => {
-        call(myfile)
-      })
-    }
-  })
-},
-
-  //访问用户空间
-  readFileTap() {
-    var i = 0, file;
-    this.data.fileList = []
-    plugin.readDirHandler((readfiles) => {
-      if (readfiles.length == 0) { //如果没有保存的文件
-        console.log("用户空间没有数据!")
-      } else {
-        for (i = 0; i < readfiles.length; i++) {
-          file = readfiles[i]
-          if (file == "miniprogramLog") continue
-          this.data.fileList.push(file)
+  checkLocationAuth() {
+    var that = this
+    wx.getSetting({
+      success(res) {
+        if (!res.authSetting['scope.userLocation']) {
+          wx.showModal({
+            title: '提示',
+            content: '请开启手机定位功能',
+            confirmText: '去设置',
+            success(res) {
+              if (res.confirm) {
+                wx.openSetting({
+                  success(res) {
+                    if (res.authSetting['scope.userLocation']) {
+                      that.searchDevices()
+                    } else {
+                      console.log('用户未开启定位权限');
+                    }
+                  }
+                });
+              }
+            }
+          })
+        } else {
+          that.setData({ tipTextStr: "请打开手机定位功能，再开始扫描" })
         }
-        this.setData({ fileList: this.data.fileList })
       }
-    })
+    });
+  },
+
+  checkBLEAuth () {
+    var that = this
+    wx.getSetting({
+      success(res) {
+        const authSetting = res.authSetting ;
+        if (!authSetting['scope.bluetooth']) {
+          wx.authorize({
+            scope: 'scope.bluetooth',
+            success() {
+              console.log("用户已经同意小程序使用")
+            }, fail() {
+              wx.showModal({
+                title: '提示',
+                content: '请开启蓝牙权限',
+                confirmText: '去设置',
+                success(modalRes) {
+                  if (modalRes.confirm) {
+                    wx.openSetting({
+                      success(settingRes) {
+                        const newAuthSetting = settingRes.authSetting ;
+                        if (newAuthSetting['scope.bluetooth']) {
+                          that.searchDevices()
+                        }
+                      }
+                    });
+                  }
+                }
+              });
+            }
+          })
+        } else {
+          that.setData({ tipTextStr: "请打开手机蓝牙功能，再开始扫描",scanState: "开始扫描" })
+        } 
+      }
+    });
   }
 
 })

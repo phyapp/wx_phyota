@@ -1,119 +1,88 @@
-const plugin = requirePlugin('hello-plugin')
 
-var app = getApp()
-var isAndroid = app.globalData.isAndroid === true
 
 Page({
   data: {
-    deviceList: [] ,
-    scanState: "初始化中...",
-    isScaning: false
+    motto: '还未选择文件',
+    fileList: [],
   },
+
   onLoad() {
-    //打开页面就开始扫描
-    this.searchDevices()
-    //监听BLE扫描状态
-    plugin.handleListenBLEScan((res) => {
-      if (res.available && res.discovering) {
-        this.data.isScaning = true
-        this.setData({ scanState: "停止扫描" })
-      } else {
-        this.data.isScaning = false
-        this.setData({ scanState: "开始扫描" })
-      }
-    })
-  },
-  searchDevices() {
-    //扫描的设备是否重复上报
-    let repeat = true
-    //监听扫描到的设备，将设备显示到界面上
-    plugin.handleSearchDevice(repeat, isAndroid, this.handleScanedDevice, () => {
-      plugin.message("请打开定位功能!")
-      this.setData({ scanState: "开始扫描" })
-    }, () => {
-      plugin.message("请打开手机蓝牙!")
-      this.setData({ scanState: "开始扫描" })
-    }, () => {
-      //开启扫描成功
-      this.setData({ scanState: "停止扫描" })
-    })
+    this.readFileTap()
   },
 
-  handleScanedDevice(devices) {
-    var { deviceList } = this.data
-    var date = new Date().getTime()
-    for (var i = 0; i < devices.length; i++) {
-      let item = devices[i]
-      //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
-      if (!item.name && !item.localName) {
-        continue
-      }
-      console.log(item.name + "," + item.localName + ",deviceId:" + item.deviceId + ", RSSI:" + item.RSSI)
-      //判断设备是否是第一次发现
-      const index = deviceList.findIndex((oldItem) => {
-        return oldItem.deviceId == item.deviceId
-      })
-      if (item.advertisData != undefined) {
-        item.mac = plugin.getMACFromAdvertisData(item.advertisData)
-        console.log("设备MAC地址是：" + item.mac)
-      }
-      item.date = date
-      if (index == -1) {
-        deviceList.push(item)
-      } else {
-        deviceList[index] = item
-      }
-    }
-    deviceList = deviceList.filter(item =>
-      date - item.date < 5000
-    )
-
-    deviceList = deviceList.sort((obj1, obj2) => {
-      var v1 = obj1.RSSI
-      var v2 = obj2.RSSI
-      return v2 - v1
-    })
-    this.setData({ deviceList })
-
-  },
-
-  startOrStopScanTap() {
-    if (this.data.scanState == "初始化中...") return
-    if (this.data.isScaning) {
-      plugin.handleStopScanBleDevices()
-    } else {
-      this.searchDevices()
-    }
-  },
-
-  connectAction(e) {
+  //界面按钮事件，选择一个文件进行升级
+  selectFileTap(e) {
     let item = e.currentTarget.dataset.item
-    plugin.loading(true, "蓝牙连接中...")
-    plugin.handleConnectionBleDevice(item.deviceId, (data) => {
-      console.log("收到数据1：" + data)
-      item.mac = plugin.getMACFromCommand(data)
-    }, (type) => {
-      console.log("蓝牙双向通道已就绪！")
-      if (type != 0 && item.mac != undefined) plugin.readAppMAC(item.mac)
-      plugin.loading(false)
-      var mytitle = "连接成功，类型:"
-      if (type == plugin.SLBOTAType) mytitle = mytitle + "SLB模式"
-      else if (type == plugin.SBHAPPType) mytitle = mytitle + "SBH App模式"
-      else if (type == plugin.SBHOTAType) mytitle = mytitle + "SBH OTA模式"
-      else mytitle = mytitle + type
-      plugin.message(mytitle, () => {
-        wx.navigateTo({
-          url: '../otaupgrade/otaupgrade?deviceId=' + item.deviceId + "&type=" + type+"&name=" + item.name,
-        })
-      })
-    }, () => {
-      console.log("连接失败！")
-      plugin.loading(false)
-    }, () => {
-      plugin.loading(false)
-      plugin.message("没有找到升级服务!")
-    }, () => {
-      plugin.message("没有找到完整特性!")
+
+    // 假设你要传递一个名为 `data` 的参数
+    const pages = getCurrentPages();
+    const prevPage = pages[pages.length - 2]; // 获取上一页面实例
+
+    // 然后导航回上一页面
+    wx.navigateBack({
+      success: () => {
+        prevPage.selectedFile(item);
+      }
+    });
+  },
+
+
+  //界面按钮事件，从会话框选择文件
+  choiceFileTap() {
+    this.copyFileFromWXMessage((myfile) => {
+      var result = "文件名:" + myfile.name + ",\n大小:" + myfile.size
+      this.setData({ motto: result })
+      this.readFileTap()
     })
   },
+
+  //访问用户空间
+  readFileTap() {
+    this.readDirHandler((readfiles) => {
+      if (readfiles.length == 0) { //如果没有保存的文件
+        this.setData({ motto: "用户空间没有数据!" })
+      } else {
+        this.setData({ fileList: readfiles })
+      }
+    })
+  },
+
+  /**
+ * 从微信会话框中选择升级文件，默认将文件拷贝到升级
+ * @param call 
+ */
+  copyFileFromWXMessage(call) {
+    wx.chooseMessageFile({
+      count: 1,
+      type: 'file',
+      extension: ['hex16', 'hex', 'bin'],
+      success(res) {
+        const myfile = res.tempFiles[0]
+        copyFileToUserEnv(myfile.path, myfile.name, () => {
+          call(myfile)
+        })
+      }
+    })
+  },
+  
+  readDirHandler(successCall, readfail){
+    var fs = wx.getFileSystemManager()
+    fs.readdir({
+      dirPath: `${wx.env.USER_DATA_PATH}`,
+      success(res) {
+        var fileList = []
+        for (var i = 0; i < res.files.length; i++) {
+          var file = res.files[i]
+          if (file == "miniprogramLog") continue
+          fileList.push(file)
+        }
+        successCall(fileList)
+      },
+      fail(err) {
+        console.log('fail', err.errMsg)
+        if (readfail != undefined) readfail()
+      }
+    })
+  },
+
 })

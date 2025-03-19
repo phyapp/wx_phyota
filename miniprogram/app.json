@@ -1,10 +1,10 @@
 {
   "pages": [
-    "pages/index/index",
-    "pages/otaupgrade/otaupgrade"
+    "pages/otaupgrade/otaupgrade",
+    "pages/index/index"
   ],
   "plugins": {
-    "hello-plugin": {
+    "phyota-plugin": {
       "version": "dev",
       "provider": "wx22e260015dcfdb46"
     }

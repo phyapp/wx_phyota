@@ -1,9 +1,9 @@
 
-const blemanager = require('./utils/blemanager');
-const util = require('./utils/util');
+const PHYOTA = require('./utils/blemanager');
+const Util = require('./utils/util');
 
 module.exports = {
-  blemanager,
-  util,
+  PHYOTA,
+  Util,
   version: '1.1.0'
 }
