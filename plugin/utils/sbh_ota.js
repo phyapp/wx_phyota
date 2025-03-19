@@ -168,7 +168,7 @@ const rescan = () => {
   callToPage(10009, "开始二次扫描...")
   let repeat = true
   //监听扫描到的设备，将设备显示到界面上
-  handleSearchDevice(repeat, (devices) => {
+  handleSearchDevice(repeat, isAndroid, (devices) => {
     for (var i = 0; i < devices.length; i++) {
       let item = devices[i]
       if (item.advertisData == undefined || item.name.length == 0) {

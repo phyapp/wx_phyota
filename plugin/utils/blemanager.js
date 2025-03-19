@@ -30,7 +30,8 @@ export var otaDeviceList = []  //待升级设备
  * @param devicesCall 找到设备后的回调，可能执行多次
  * @param startScanCall 开始扫描时的回调处理
  */
-export const handleSearchDevice = (repeat, devicesCall, startScanCall) => {
+export const handleSearchDevice = (repeat, deviceType, devicesCall, startScanCall) => {
+  isAndroid = deviceType
   var scanCall = () => {
     startScanBLEDevice(repeat, () => {
       // 开启扫描成功
@@ -38,7 +39,7 @@ export const handleSearchDevice = (repeat, devicesCall, startScanCall) => {
       listenDeviceFound(devicesCall)
     })
   }
-  if (isAndroid === false) {
+  if (deviceType === false) {
     scanCall()
   } else {
     checkLocation(scanCall)
@@ -240,8 +241,7 @@ export const handleGetMTUSize = () => {
  * @param {string} fileName 文件名
  * @param {bool} deviceType 安卓为True，否则为false
  */
-export const selectOTAFile = (fileName, deviceType) => {
-  isAndroid = deviceType
+export const selectOTAFile = (fileName) => {
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName

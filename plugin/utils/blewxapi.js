@@ -62,7 +62,7 @@ export const bleScanStateNotify = (call) => {
       if (res.available && res.discovering) {
         callToPage(10007, '监听到BLE蓝牙开始扫描！')
       } else if (res.available && !res.discovering) {
-        callToPage(10008, '监听到BLE蓝牙停止扫描！')
+        callToPage(10008, '监听到BLE蓝牙扫描处于停止状态！')
       }
       if (bleScanCall != undefined) {
         bleScanCall(res)
