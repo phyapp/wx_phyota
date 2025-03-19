@@ -39,38 +39,37 @@ export const SBHSelectedFile = (mPath, data, deviceType) => {
   otaDataArr = []
   fileProductID = ""
   fileBooterVerson = ""
-  readSBHFileHandle(mFileName, (data) => {
-    var fileLineArray = data.toUpperCase().split("\n")
-    var baseAddress = "" //由baseAddress变为真实行数据的地址
-    var isUpdateBaseflag = true
-    var tempStr = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
-    for (var i = 0; i < fileLineArray.length; i++) {
-      var lineData = fileLineArray[i] //每一行的数据
-      var dataType = lineData.slice(7, 9) //每一行的数据类型
-      var lineSize = parseInt(lineData.slice(1, 3), 16) //每行数据段的长度
-      //otaDataArr是最终的数据数组，每个元素是一个分区
-      if (dataType == "04") {
-        //04行的数据段是baseAddress，没有升级数据，直接continue
-        addPartitionToArr(tempStr, baseAddress)
 
-        baseAddress = lineData.slice(9, 13)
-        isUpdateBaseflag = true
-        tempStr = ""
-        continue
-      } else if (dataType == "05" || dataType == "01") {
-        addPartitionToArr(tempStr, baseAddress)
-        break
-      }
+  var fileLineArray = data.toUpperCase().split("\n")
+  var baseAddress = "" //由baseAddress变为真实行数据的地址
+  var isUpdateBaseflag = true
+  var tempStr = "" //缓存字符串，将每行的升级数据都放到tempStr，按照MTU进行切割分组
+  for (var i = 0; i < fileLineArray.length; i++) {
+    var lineData = fileLineArray[i] //每一行的数据
+    var dataType = lineData.slice(7, 9) //每一行的数据类型
+    var lineSize = parseInt(lineData.slice(1, 3), 16) //每行数据段的长度
+    //otaDataArr是最终的数据数组，每个元素是一个分区
+    if (dataType == "04") {
+      //04行的数据段是baseAddress，没有升级数据，直接continue
+      addPartitionToArr(tempStr, baseAddress)
 
-      if (isUpdateBaseflag) {
-        //在0x04那行判断出需要更新baseAddress，但在下一行才能计算出realAddress
-        isUpdateBaseflag = false
-        baseAddress = baseAddress + lineData.slice(3, 7)
-      }
-      tempStr = tempStr + lineData.slice(9, 9 + lineSize * 2)
+      baseAddress = lineData.slice(9, 13)
+      isUpdateBaseflag = true
+      tempStr = ""
+      continue
+    } else if (dataType == "05" || dataType == "01") {
+      addPartitionToArr(tempStr, baseAddress)
+      break
     }
 
-  })
+    if (isUpdateBaseflag) {
+      //在0x04那行判断出需要更新baseAddress，但在下一行才能计算出realAddress
+      isUpdateBaseflag = false
+      baseAddress = baseAddress + lineData.slice(3, 7)
+    }
+    tempStr = tempStr + lineData.slice(9, 9 + lineSize * 2)
+  }
+
 }
 
 // 将文件放到Partition封装起来，获取PID和VID
@@ -380,7 +379,7 @@ const sendSBKCMD = (deviceId, cmd) => {
   cmdTempArray.push(cmd);
   cmdTempMap[deviceId] = cmdTempArray;
   if (cmdTempArray.length > 1) {
-    console.log("SBK数据等一等再发送"+cmd)
+    console.log("SBK数据等一等再发送" + cmd)
     return
   }
   sendSBKCMDWithOutCMDTemp(deviceId, cmd)
@@ -394,10 +393,10 @@ const sendSBKCMDWithOutCMDTemp = (deviceId, cmd) => {
     if (cmdTempArray.length > 0) {
 
       if (value != cmdTempArray[0]) {
-        console.log(value+" 指令不匹配 "+cmdTempArray[0]);
+        console.log(value + " 指令不匹配 " + cmdTempArray[0]);
         return
       }
-      
+
       let removedElement = cmdTempArray.shift()
       cmdTempMap[deviceId] = cmdTempArray;
       console.log("被移除的指令:", removedElement);

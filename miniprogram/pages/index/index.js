@@ -13,19 +13,19 @@ Page({
   //界面按钮事件，选择一个文件进行升级
   selectFileTap(e) {
     let fileName = e.currentTarget.dataset.item
-    loading(true, "文件解析中...")
+    this.loading(true, "文件解析中...")
     if (fileName.endsWith(".bin")) {
-      readFileDetail(file, 'hex', (data) => this.goBackWithNameAndData(fileName, data)) //SLB
+      this.readFileDetail(fileName, 'hex', (data) => this.goBackWithNameAndData(fileName, data)) //SLB
     } else if (fileName.endsWith("hex") || fileName.endsWith("hex16")) {
-      readFileDetail(file, 'utf8', (data) => this.goBackWithNameAndData(fileName, data))
+      this.readFileDetail(fileName, 'utf8', (data) => this.goBackWithNameAndData(fileName, data))
     } else {
-      loading(false)
+      this.loading(false)
       this.setData({ motto: "升级文件格式不对!" })
     }
   },
 
   goBackWithNameAndData(name, data) {
-    loading(false)
+    this.loading(false)
     const pages = getCurrentPages();
     const prevPage = pages[pages.length - 2]; // 获取上一页面实例
     // 然后导航回上一页面
@@ -67,7 +67,7 @@ Page({
       extension: ['hex16', 'hex', 'bin'],
       success(res) {
         const myfile = res.tempFiles[0]
-        copyFileToUserEnv(myfile.path, myfile.name, () => {
+        this.copyFileToUserEnv(myfile.path, myfile.name, () => {
           call(myfile)
         })
       }
