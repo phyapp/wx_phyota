@@ -7,9 +7,6 @@ import { SBHSelectedFile, SBKAppReadyCall, SBKOTAReadyCall, AppModeReceiveData, 
 import { SLBSelectedFile, SLBReadyCall, SLBReceiveData, disconnectedSLBDevice } from './slb_ota'
 
 
-var app = getApp()
-var isAndroid = app.globalData.isAndroid === true
-
 export const SLB_SERVICE_UUID = '0000FEB3-0000-1000-8000-00805F9B34FB'
 export const SLB_WRITECharacteristic_ID = '0000FED5-0000-1000-8000-00805F9B34FB'
 export const SLB_WRITEWithNoRsp_ID = '0000FED7-0000-1000-8000-00805F9B34FB'
@@ -21,7 +18,7 @@ export const SBH_OTA_WRITE_Characteristic = "5833FF02-9B8B-5191-6142-22A4536EF12
 export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF123"
 
-
+var isAndroid = true
 var mtusize = 0
 var mfilename //升级文件的名称
 var OTACallBack = undefined  //升级过程中的回调
@@ -238,15 +235,20 @@ export const handleGetMTUSize = () => {
   return mtusize
 }
 
-// 选择升级文件
-export const selectOTAFile = (fileName) => {
+/**
+ * 选择升级文件
+ * @param {string} fileName 文件名
+ * @param {bool} deviceType 安卓为True，否则为false
+ */
+export const selectOTAFile = (fileName, deviceType) => {
+  isAndroid = deviceType
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName
     SLBSelectedFile(fileName)
   } else if (fileName.endsWith("hex") || fileName.endsWith("hex16")) {
     mfilename = fileName
-    SBHSelectedFile(fileName)
+    SBHSelectedFile(fileName, isAndroid)
   } else {
     callToPage(10006, "升级文件格式不对！")
   }

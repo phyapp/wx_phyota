@@ -5,8 +5,7 @@ import { closeBLEConnection, handleWriteAction, connectedArray, stopScanBleDevic
 import { readSBHFileHandle } from "./filewxapi"
 import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexFormat, getMACFromCommand, checkAPPOTAMAC } from "./util"
 
-var app = getApp()
-var isAndroid = app.globalData.isAndroid === true
+var isAndroid = true
 
 var mFileName //升级文件的名称
 var otaDataArr = []  // 拆分后的升级文件数据，每个元素是一个分区
@@ -30,11 +29,12 @@ const AppOverType = 20
 
 var MAXReconnectTime = 4
 
-export const SBHSelectedFile = (mPath) => {
+export const SBHSelectedFile = (mPath, deviceType) => {
   if (mFileName == mPath) {
     console.log("文件相同，没有更改！")
     return
   }
+  isAndroid = deviceType
   mFileName = mPath
   otaDataArr = []
   fileProductID = ""
