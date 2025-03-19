@@ -1,5 +1,4 @@
 import { handleGetMTUSize, SLB_SERVICE_UUID, SLB_WRITECharacteristic_ID, SLB_WRITEWithNoRsp_ID, otaDeviceList, callToPage, removeDeviceFromList } from "./blemanager"
-import { readSLBFileHandle } from "./filewxapi"
 import { closeBLEConnection, handleWriteAction, } from './blewxapi'
 import { ToHexFormat, crc16_CCITT, message, reversalStr } from "./util"
 
@@ -24,23 +23,22 @@ var fileBooterVersion
 
 let cmdTempMap = {};  //指令缓存
 
-export const SLBSelectedFile = (mPath) => {
+export const SLBSelectedFile = (mPath, data) => {
   fileProductID = ""
   fileBooterVersion = ""
-  readSLBFileHandle(mPath, (data) => {
-    fileContent = data.toUpperCase()
-    console.log("文件长度：" + fileContent.length)
-    let randomStr = "3B03F2C00112EC9815F75357228A61330ACA4C23C47477CBA6AB1E2F04CC8269EF96CA95B02EDF949FC5297E684CB1F1CEDF50E2EF976EB54AAB6C751DBDE3AA51622C9E838F0F286F34E2073D4519477FE971558AE969BC92E366E70E1692297359E7B7FB8179F845C1D829D538A66647A8130D6D52F559AD99052062B6CFC6"
-    let position = fileContent.lastIndexOf(randomStr)
-    if (position != -1) {
-      let lastStr = fileContent.substring(position + randomStr.length)
-      if (lastStr.length >= 16) {
-        fileProductID = fileContent.substring(position + randomStr.length, position + randomStr.length + 4)
-        fileBooterVersion = fileContent.substring(position + randomStr.length + 4, position + randomStr.length + 16)
-        callToPage(10005, "升级文件版本信息:" + fileProductID + fileBooterVersion)
-      }
+  fileContent = data.toUpperCase()
+  console.log("文件长度：" + fileContent.length)
+  let randomStr = "3B03F2C00112EC9815F75357228A61330ACA4C23C47477CBA6AB1E2F04CC8269EF96CA95B02EDF949FC5297E684CB1F1CEDF50E2EF976EB54AAB6C751DBDE3AA51622C9E838F0F286F34E2073D4519477FE971558AE969BC92E366E70E1692297359E7B7FB8179F845C1D829D538A66647A8130D6D52F559AD99052062B6CFC6"
+  let position = fileContent.lastIndexOf(randomStr)
+  if (position != -1) {
+    let lastStr = fileContent.substring(position + randomStr.length)
+    if (lastStr.length >= 16) {
+      fileProductID = fileContent.substring(position + randomStr.length, position + randomStr.length + 4)
+      fileBooterVersion = fileContent.substring(position + randomStr.length + 4, position + randomStr.length + 16)
+      callToPage(10005, "升级文件版本信息:" + fileProductID + fileBooterVersion)
     }
-  })
+  }
+
 }
 
 export const SLBReadyCall = (deviceId) => {
@@ -98,7 +96,7 @@ export const disconnectedSLBDevice = (deviceId) => {
   }
 
 
-  var lastReceiveCmd = getDeviceValue(deviceId, "lastReceiveData") 
+  var lastReceiveCmd = getDeviceValue(deviceId, "lastReceiveData")
   if (parseInt(lastReceiveCmd.slice(2, 4), 16) == 0x26 && lastReceiveCmd.slice(8, 10) == "01") {
     callToPage(11032, "升级成功后移出升级列表!", deviceId)
     removeDeviceFromList(deviceId)
@@ -198,7 +196,7 @@ export const sendSLBCMD = (deviceId, cmd) => {
   cmdTempArray.push(cmd);
   cmdTempMap[deviceId] = cmdTempArray;
   if (cmdTempArray.length > 1) {
-    console.log("SLB数据等一等再发送"+cmd)
+    console.log("SLB数据等一等再发送" + cmd)
     return
   }
   sendSLBCMDWithOutCMDTemp(deviceId, cmd)

@@ -40,23 +40,6 @@ export const message = (content, call, showCancel = false, title = "提示") => 
   })
 }
 
-/**
- * 加载进度
- * bool 开关状态
- * title 标题
- * mask 是否显示透明蒙层，防止触摸穿透
- */
-export const loading = (bool = true, title = "数据加载中...", mask = true) => {
-  if (bool) {
-    wx.showLoading({
-      title, mask
-    })
-  } else {
-    wx.hideLoading()
-  }
-}
-
-
 export const getMACFromAdvertisData = (advertisData) => {
   let str = ab2hex(advertisData)
   if (str.length < 16) return ""

@@ -2,7 +2,7 @@ import {
   handleConnectionBleDevice, handleGetMTUSize, handleSearchDevice, SBH_OTA_SERVICE_UUID, SBH_OTA_WRITE_Characteristic, SBH_OTA_WRITE_WithNoResponse, callToPage, otaDeviceList, removeDeviceFromList
 } from "./blemanager"
 import { closeBLEConnection, handleWriteAction, connectedArray, stopScanBleDevices } from "./blewxapi"
-import { readSBHFileHandle } from "./filewxapi"
+
 import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexFormat, getMACFromCommand, checkAPPOTAMAC } from "./util"
 
 var isAndroid = true
@@ -29,7 +29,7 @@ const AppOverType = 20
 
 var MAXReconnectTime = 4
 
-export const SBHSelectedFile = (mPath, deviceType) => {
+export const SBHSelectedFile = (mPath, data, deviceType) => {
   if (mFileName == mPath) {
     console.log("文件相同，没有更改！")
     return

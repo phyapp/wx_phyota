@@ -241,14 +241,14 @@ export const handleGetMTUSize = () => {
  * @param {string} fileName 文件名
  * @param {bool} deviceType 安卓为True，否则为false
  */
-export const selectOTAFile = (fileName) => {
+export const selectOTAFile = (fileName, data) => {
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName
-    SLBSelectedFile(fileName)
+    SLBSelectedFile(fileName, data)
   } else if (fileName.endsWith("hex") || fileName.endsWith("hex16")) {
     mfilename = fileName
-    SBHSelectedFile(fileName, isAndroid)
+    SBHSelectedFile(fileName, data, isAndroid)
   } else {
     callToPage(10006, "升级文件格式不对！")
   }
