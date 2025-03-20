@@ -241,7 +241,8 @@ export const handleGetMTUSize = () => {
  * @param {string} fileName 文件名
  * @param {bool} deviceType 安卓为True，否则为false
  */
-export const selectOTAFile = (fileName, data) => {
+export const selectOTAFile = (fileName, phoneType, data) => {
+  isAndroid = phoneType
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName

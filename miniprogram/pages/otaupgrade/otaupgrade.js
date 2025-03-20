@@ -64,7 +64,7 @@ Page({
 
   selectedFile(name, data) {
     this.setData({ tipTextStr: "您选择的升级文件是：" + name, })
-    Plugin.PHYOTA.selectOTAFile(name, data)
+    Plugin.PHYOTA.selectOTAFile(name, isAndroid, data)
   },
 
   searchDevices() {
