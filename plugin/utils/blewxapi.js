@@ -167,15 +167,11 @@ export const checkLocation = (successCall) => {
 */
 export const stopScanBleDevices = (call) => {
   console.log("开始停止扫描")
-  confirmOpenBleAdapter(() => {
-    if (call != undefined) call()
-  }, () => {
-    wx.stopBluetoothDevicesDiscovery({
-      success(res) {
-        console.log("成功停止搜索设备:" + res.errMsg)
-        if (call != undefined) call()
-      }
-    })
+  wx.stopBluetoothDevicesDiscovery({
+    success(res) {
+      console.log("成功停止搜索设备:" + res.errMsg)
+      if (call != undefined) call()
+    }
   })
 }
 
