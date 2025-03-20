@@ -44,6 +44,10 @@ Page({
         this.checkLocationAuth()
       }else if (errCode == 10001) {
         this.checkBLEAuth()
+      }else if(errCode == 11027) {
+        //进度值
+      }else if(errCode == 11032) {
+        //设备OTA成功移除
       }
     })
 
