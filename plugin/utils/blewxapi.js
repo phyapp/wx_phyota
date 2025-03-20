@@ -166,6 +166,7 @@ export const checkLocation = (successCall) => {
  * call:成功停止后，需要执行的方法
 */
 export const stopScanBleDevices = (call) => {
+  console.log("开始停止扫描")
   confirmOpenBleAdapter(() => {
     if (call != undefined) call()
   }, () => {

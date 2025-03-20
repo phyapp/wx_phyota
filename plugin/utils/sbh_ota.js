@@ -147,7 +147,10 @@ const connectNextDevice = () => {
   for (var i = 0; i < otaDeviceList.length; i++) {
     var deviceItem = otaDeviceList[i]
     var otaType = getDeviceValue(deviceItem.deviceId, "OTAType")
-    if (deviceItem["disconnectTimes"] < MAXReconnectTime && otaType < AppOverType) {
+    if (otaType == 11007 || otaType == 11008 || otaType == 11009 || otaType == 11013
+      || otaType == 11014 || otaType == 11016 || otaType == 11028) {//被放弃的设备
+      console.log("被废弃的设备")
+    } else if (deviceItem["disconnectTimes"] < MAXReconnectTime && otaType < AppOverType) {
       console.log("加入ConnectionArray列表，正常连接中...！")
       handleConnectionBleDevice(deviceItem.deviceId)
       return
@@ -356,6 +359,7 @@ export const SBKOTAReceiveData = (deviceId, data) => {
       SBHSendOTAData(deviceId)
       break
     case "0901":
+    case "2B91":
     case "0591":
     case "05FF":
       callToPage(11030, "Version校验失败!", deviceId)
