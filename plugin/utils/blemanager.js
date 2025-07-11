@@ -277,6 +277,7 @@ export const selectOTADevice = (deviceList) => {
       "OTAType": 0,
       "famewareCheck": false,
     }
+    console.log("升级设备:"+itemObj["name"]+",MAC:"+itemObj["mac"])
     otaDeviceList.push(newObj)
   }
   handleConnectionBleDevice(otaDeviceList[0].deviceId)

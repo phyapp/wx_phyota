@@ -144,6 +144,17 @@ export const reversalStr = (originalStr, length) => {
   return result
 }
 
+export const reverseMacAddress = (mac) => {
+  // 1. 分割字符串成数组
+  const parts = mac.split(':');
+  
+  // 2. 反转数组
+  const reversedParts = parts.reverse();
+  
+  // 3. 重新连接为字符串
+  return reversedParts.join(':');
+}
+
 
 export const crc16_CCITT = (str) => {
   var crc = 0xFFFF

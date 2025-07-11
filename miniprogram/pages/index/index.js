@@ -61,13 +61,14 @@ Page({
  * @param call 
  */
   copyFileFromWXMessage(call) {
+    var that = this
     wx.chooseMessageFile({
       count: 1,
       type: 'file',
       extension: ['hex16', 'hex', 'bin'],
       success(res) {
         const myfile = res.tempFiles[0]
-        this.copyFileToUserEnv(myfile.path, myfile.name, () => {
+        that.copyFileToUserEnv(myfile.path, myfile.name, () => {
           call(myfile)
         })
       }

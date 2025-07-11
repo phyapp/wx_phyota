@@ -3,7 +3,7 @@ import {
 } from "./blemanager"
 import { closeBLEConnection, handleWriteAction, connectedArray, stopScanBleDevices } from "./blewxapi"
 
-import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexFormat, getMACFromCommand, checkAPPOTAMAC } from "./util"
+import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexFormat, getMACFromCommand, checkAPPOTAMAC, reverseMacAddress } from "./util"
 
 var isAndroid = true
 
@@ -186,7 +186,11 @@ const rescan = () => {
       var needRescan = false //只要有一个App模式设备，没有找到+1的OTA设备，就不结束二次扫描
       for (var j = 0; j < otaDeviceList.length; j++) {
         var deviceItem = otaDeviceList[j]
-        if (checkAPPOTAMAC(deviceItem["mac"], otamac) && deviceItem["OTAType"] == AppOverType) {
+        var deviceMAC = deviceItem["mac"]
+        var reversDeviceMac = reverseMacAddress(deviceItem["mac"])
+        console.log(deviceMAC+"，翻转之后："+reversDeviceMac)
+        var isMACOK = checkAPPOTAMAC(deviceMAC, otamac) || checkAPPOTAMAC(reversDeviceMac, otamac)
+        if (isMACOK && deviceItem["OTAType"] == AppOverType) {
           console.log("找到" + deviceItem["name"] + ":" + deviceItem["mac"] + "  deviceID:" + deviceItem.deviceId)
           deviceItem["OTAType"] = NoneType
           deviceItem["deviceId"] = item.deviceId
@@ -315,7 +319,11 @@ export const AppModeReceiveData = (value, deviceId) => {
     if (cmdTempArray[0] == "02") {
       var appmac = getMACFromCommand(value)
       console.log("获取到MAC地址：" + appmac)
-      updateDeviceKeyValue(deviceId, "mac", appmac)
+      if(appmac != "00:00:00:00:00:00"){
+        updateDeviceKeyValue(deviceId, "mac", appmac)
+      }else {
+        console.log("使用原MAC地址：" + getDeviceValue(deviceId, "mac"))
+      }
       if (fileProductID.length > 0 && fileBooterVerson.length > 0) {
         sendSBKCMD(deviceId, "04" + fileProductID + fileBooterVerson)
       } else {
