@@ -5,7 +5,7 @@
   ],
   "plugins": {
     "phyota-plugin": {
-      "version": "dev",
+      "version": "1.2.0",
       "provider": "wx22e260015dcfdb46"
     }
   },

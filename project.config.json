@@ -1,7 +1,7 @@
 {
   "miniprogramRoot": "miniprogram/",
   "pluginRoot": "plugin/",
-  "compileType": "plugin",
+  "compileType": "miniprogram",
   "srcMiniprogramRoot": "miniprogram/",
   "appid": "wx22e260015dcfdb46",
   "libVersion": "2.24.6",
