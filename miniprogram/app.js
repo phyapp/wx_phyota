@@ -1,15 +1,14 @@
 // app.js
 App({
   globalData: {
-    isAndroid: false,
+    platform: "", //手机系统
   },
   onLaunch() {
     var that = this
     wx.getSystemInfo({
       success: function (res) {
-        if (res.platform.indexOf("android") > -1) {
-          that.globalData.isAndroid = true
-        }
+        console.log("手机平台:"+res.platform)
+        that.globalData.platform = res.platform
       }
     })
   }

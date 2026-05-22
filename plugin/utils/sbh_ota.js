@@ -5,7 +5,7 @@ import { closeBLEConnection, handleWriteAction, connectedArray, stopScanBleDevic
 
 import { calculateCheckSum, getMACFromAdvertisData, message, reversalStr, ToHexFormat, getMACFromCommand, checkAPPOTAMAC, reverseMacAddress } from "./util"
 
-var isAndroid = true
+var os_platform = ""
 
 var mFileName //升级文件的名称
 var otaDataArr = []  // 拆分后的升级文件数据，每个元素是一个分区
@@ -29,12 +29,12 @@ const AppOverType = 20
 
 var MAXReconnectTime = 4
 
-export const SBHSelectedFile = (mPath, data, deviceType) => {
+export const SBHSelectedFile = (mPath, data, platform) => {
   if (mFileName == mPath) {
     console.log("文件相同，没有更改！")
     return
   }
-  isAndroid = deviceType
+  os_platform = platform
   mFileName = mPath
   otaDataArr = []
   fileProductID = ""
@@ -170,14 +170,14 @@ const rescan = () => {
   callToPage(10009, "开始二次扫描...")
   let repeat = true
   //监听扫描到的设备，将设备显示到界面上
-  handleSearchDevice(repeat, isAndroid, (devices) => {
+  handleSearchDevice(repeat, os_platform, (devices) => {
     for (var i = 0; i < devices.length; i++) {
       let item = devices[i]
       if (item.advertisData == undefined || item.name.length == 0) {
         continue
       }
       var otamac = ""
-      if (isAndroid) {
+      if (os_platform === "android") {
         otamac = item.deviceId
       } else {
         otamac = getMACFromAdvertisData(item.advertisData)

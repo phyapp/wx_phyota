@@ -18,7 +18,7 @@ export const SBH_OTA_WRITE_Characteristic = "5833FF02-9B8B-5191-6142-22A4536EF12
 export const SBH_OTA_NOTIFY_Characteristic = "5833FF03-9B8B-5191-6142-22A4536EF123"
 export const SBH_OTA_WRITE_WithNoResponse = "5833FF04-9B8B-5191-6142-22A4536EF123"
 
-var isAndroid = true
+var os_platform = ""
 var mtusize = 0
 var mfilename //升级文件的名称
 var OTACallBack = undefined  //升级过程中的回调
@@ -30,8 +30,8 @@ export var otaDeviceList = []  //待升级设备
  * @param devicesCall 找到设备后的回调，可能执行多次
  * @param startScanCall 开始扫描时的回调处理
  */
-export const handleSearchDevice = (repeat, deviceType, devicesCall, startScanCall) => {
-  isAndroid = deviceType
+export const handleSearchDevice = (repeat, platform, devicesCall, startScanCall) => {
+  os_platform = platform
   var scanCall = () => {
     startScanBLEDevice(repeat, () => {
       // 开启扫描成功
@@ -39,7 +39,7 @@ export const handleSearchDevice = (repeat, deviceType, devicesCall, startScanCal
       listenDeviceFound(devicesCall)
     })
   }
-  if (deviceType === false) {
+  if (os_platform !== "android") {
     scanCall()
   } else {
     checkLocation(scanCall)
@@ -97,10 +97,15 @@ export const handleConnectionBleDevice = (deviceId) => {
 const handleSLBCharacteristics = (deviceId) => {
   getBleDeviceCharacteristics(deviceId, SLB_SERVICE_UUID, (characteristics) => {
     var characterFlag = 0
+    var notifyHasProperty = true
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
       if (characteritem.uuid == SLB_NOTIFYCharacteristic_ID) {
-        characterFlag |= 1
+        if (characteritem.properties && (characteritem.properties.notify || characteritem.properties.indicate)) {
+          characterFlag |= 1
+        } else {
+          notifyHasProperty = false
+        }
       } else if (characteritem.uuid == SLB_WRITECharacteristic_ID) {
         characterFlag |= (1 << 1)
       } else if (characteritem.uuid == SLB_WRITEWithNoRsp_ID) {
@@ -123,7 +128,13 @@ const handleSLBCharacteristics = (deviceId) => {
         SLBReceiveData(deviceId, value)
       })
     } else {
-      callToPage(11013, "SLB特性异常，未能找到所有特性!", deviceId)
+      var errMsg = "SLB特性异常"
+      if (!notifyHasProperty) {
+        errMsg += "：Notify特征值不支持通知属性"
+      } else {
+        errMsg += "，未能找到所有特性"
+      }
+      callToPage(11013, errMsg, deviceId)
     }
   })
 }
@@ -135,10 +146,15 @@ const handleSLBCharacteristics = (deviceId) => {
 const handleSBHOTACharacteristics = (deviceId) => {
   getBleDeviceCharacteristics(deviceId, SBH_OTA_SERVICE_UUID, (characteristics) => {
     var characterFlag = 0
+    var notifyHasProperty = true
     for (let i = 0; i < characteristics.length; i++) {
       let characteritem = characteristics[i]
       if (characteritem.uuid == SBH_OTA_NOTIFY_Characteristic) {
-        characterFlag |= 1
+        if (characteritem.properties && (characteritem.properties.notify || characteritem.properties.indicate)) {
+          characterFlag |= 1
+        } else {
+          notifyHasProperty = false
+        }
       } else if (characteritem.uuid == SBH_OTA_WRITE_Characteristic) {
         characterFlag |= (1 << 1)
       } else if (characteritem.uuid == SBH_OTA_WRITE_WithNoResponse) {
@@ -173,13 +189,20 @@ const handleSBHOTACharacteristics = (deviceId) => {
         SBKOTAReceiveData(deviceId, value.toUpperCase())
       })
     } else {
-      callToPage(11013, "SBK特性异常，未能找到所有特性!", deviceId)
+      var errMsg = "SBK特性异常"
+      var hasNotifyUUID = characteristics.some(c => c.uuid == SBH_OTA_NOTIFY_Characteristic)
+      if (hasNotifyUUID && !notifyHasProperty) {
+        errMsg += "：Notify特征值不支持通知属性"
+      } else {
+        errMsg += "，未能找到所有特性"
+      }
+      callToPage(11013, errMsg, deviceId)
     }
   })
 }
 
 const handleMTUSize = (deviceId) => {
-  if (isAndroid) {
+  if (os_platform === "android" || os_platform === "ohos") {
     wx.onBLEMTUChange(function (result) {
       console.log('蓝牙MTU发生变化, mtu is', result.mtu)
       mtusize = result.mtu - 3//安卓中mtu需要减3
@@ -190,7 +213,10 @@ const handleMTUSize = (deviceId) => {
       success(res) {
         console.log("Android设置MTU成功：" + res)
       }, fail() {
-        console.log("Android设置MTU为512字节失败，协商MTU按最大值计算！")
+        console.log("Android设置MTU为512字节失败，会自动协商最大值")
+        if (mtusize < 20) {
+          mtusize = 20
+        }
       }
     })
   } else {
@@ -200,6 +226,9 @@ const handleMTUSize = (deviceId) => {
       success(res) {
         console.log("iOS获取MTU的结果：" + JSON.stringify(res))
         mtusize = res.mtu - 3
+      }, fail() {
+        console.log("iOS获取MTU失败，使用默认MTU(23)")
+        mtusize = 20
       }
     })
   }
@@ -239,17 +268,17 @@ export const handleGetMTUSize = () => {
 /**
  * 选择升级文件
  * @param {string} fileName 文件名
- * @param {bool} deviceType 安卓为True，否则为false
+ * @param {bool} platform 安卓为True，否则为false
  */
-export const selectOTAFile = (fileName, phoneType, data) => {
-  isAndroid = phoneType
+export const selectOTAFile = (fileName, platform, data) => {
+  os_platform = platform
   mfilename = ""
   if (fileName.endsWith(".bin")) {
     mfilename = fileName
     SLBSelectedFile(fileName, data)
   } else if (fileName.endsWith("hex") || fileName.endsWith("hex16")) {
     mfilename = fileName
-    SBHSelectedFile(fileName, data, isAndroid)
+    SBHSelectedFile(fileName, data, os_platform)
   } else {
     callToPage(10006, "升级文件格式不对！")
   }

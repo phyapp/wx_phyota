@@ -289,23 +289,33 @@ export const bleReceiveDataCallNotify = (call) => {
  */
 export const listenCharacteristicValueNotify = (deviceId, serviceId, characteristicId, bleReadyCall, receiveDataCall) => {
   bleReceiveDataCall = receiveDataCall
-  wx.notifyBLECharacteristicValueChange({
-    deviceId,
-    serviceId,
-    characteristicId,
-    state: true,
-    success: () => {
-      console.log(deviceId + " 开启特性值通信监听成功！")
-      wx.onBLECharacteristicValueChange((characteristic) => {
-        // console.log('收到特性值数据:' + ab2hex(characteristic.value))
-        bleReceiveDataCall(ab2hex(characteristic.value))
-      })
-      bleReadyCall()
-    }, fail: (res) => {
-      callToPage(11017, "开启特征值监听失败：" + res.errCode, deviceId)
-      closeBLEConnection(deviceId)
-    }
-  })
+  var retryCount = 0
+  var doNotify = () => {
+    wx.notifyBLECharacteristicValueChange({
+      deviceId,
+      serviceId,
+      characteristicId,
+      state: true,
+      success: () => {
+        console.log(deviceId + " 开启特性值通信监听成功！")
+        wx.onBLECharacteristicValueChange((characteristic) => {
+          // console.log('收到特性值数据:' + ab2hex(characteristic.value))
+          bleReceiveDataCall(ab2hex(characteristic.value))
+        })
+        bleReadyCall()
+      }, fail: (res) => {
+        if (retryCount < 1 && (res.errCode === 10008 || res.errCode === -1)) {
+          retryCount++
+          console.log(deviceId + " 开启特征值监听失败(" + res.errCode + ")，500ms后重试")
+          setTimeout(doNotify, 500)
+        } else {
+          callToPage(11017, "开启特征值监听失败：" + res.errCode, deviceId)
+          closeBLEConnection(deviceId)
+        }
+      }
+    })
+  }
+  doNotify()
 }
 
 export const readCharacteristic = (deviceId, serviceId, characteristicId) => {

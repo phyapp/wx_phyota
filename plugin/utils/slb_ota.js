@@ -13,7 +13,7 @@ const MESG_OPCO_RESP_OTAS_SEGM = 0x24;//回复接收到的最后帧序号和已�
 const MESG_OPCO_ISSU_OTAS_COMP = 0x25;//通知固件发送完成并进行校验
 const MESG_OPCO_RESP_OTAS_COMP = 0x26;//上报固件校验结果
 
-var frameCount = 1  //头部数据包计数器
+var frameCount = 0  //头部数据包计数器
 var fileContent
 var otaindex = 0 // 文件传输的游标位置
 var mBinsFrsz = 16 // 一组数据的包个数（1字节，0x00~0x0f，表示1～16包）
@@ -22,6 +22,7 @@ var fileProductID
 var fileBooterVersion
 
 let cmdTempMap = {};  //指令缓存
+let sendDataTimer = null;  //发送数据的定时器
 
 export const SLBSelectedFile = (mPath, data) => {
   fileProductID = ""
@@ -58,19 +59,30 @@ export const SLBReceiveData = (deviceId, data) => {
       SLBSendOTAData(deviceId)
       break
 
-    case MESG_OPCO_RESP_OTAS_SEGM:
-      console.log("收到数据包确认，开始下一段")
-      if (data.slice(8, 9) == data.slice(9, 10)) {
+    case MESG_OPCO_RESP_OTAS_SEGM: {
+      if (data.length < 18) {
+        console.log("反馈数据长度有误:", data.length)
+        break
+      }
+      const highNibble = data.slice(8, 9)   // 帧号高4位
+      const lowNibble = data.slice(9, 10)   // 帧号低4位
+      const confirmLength = parseInt(reversalStr(data.slice(10, 18),8), 16) // 固件已确认的字节数
+
+      if (highNibble === lowNibble && otaindex === confirmLength * 2) {
+        // 正常确认，所有已发送数据都被固件接收
         if (otaindex < fileContent.length) {
           SLBSendOTAData(deviceId)
         } else {
           console.log("已经确认过，无需多次确认")
         }
-
       } else {
-        console.log("包序号出错!")
+        // 丢包：帧号不匹配或已发送与已确认不一致，回退到确认位置重发
+        console.log("丢包重发, confirmLength:", confirmLength, "otaindex:", otaindex)
+        otaindex = confirmLength
+        SLBSendOTAData(deviceId)
       }
       break
+    }
 
     case MESG_OPCO_RESP_OTAS_COMP:
       if (data.slice(8, 10) == "01") {
@@ -87,6 +99,11 @@ export const SLBReceiveData = (deviceId, data) => {
 }
 
 export const disconnectedSLBDevice = (deviceId) => {
+  if (sendDataTimer) {
+    clearInterval(sendDataTimer)
+    sendDataTimer = null
+  }
+
   var cmdTempArray = cmdTempMap[deviceId] || []
   if (cmdTempArray.length > 0) {
     console.log("移除未确认的指令数：" + cmdTempArray.length)
@@ -97,7 +114,7 @@ export const disconnectedSLBDevice = (deviceId) => {
 
 
   var lastReceiveCmd = getDeviceValue(deviceId, "lastReceiveData")
-  if (parseInt(lastReceiveCmd.slice(2, 4), 16) == 0x26 && lastReceiveCmd.slice(8, 10) == "01") {
+  if (lastReceiveCmd!= undefined && parseInt(lastReceiveCmd.slice(2, 4), 16) == 0x26 && lastReceiveCmd.slice(8, 10) == "01") {
     callToPage(11032, "升级成功后移出升级列表!", deviceId)
     removeDeviceFromList(deviceId)
   }
@@ -142,6 +159,12 @@ const SLBRequestOTAStart = (deviceId, data) => {
 }
 
 const SLBSendOTAData = (deviceId) => {
+  // 如果正在发送数据，先停止之前的定时器（如：丢包重发场景）
+  if (sendDataTimer) {
+    clearInterval(sendDataTimer)
+    sendDataTimer = null
+  }
+
   //最后一组可能没有mBinsFrsz个数据包
   var actualFrame = mBinsFrsz
   const mtuSize = handleGetMTUSize() * 2 - 8//mtu是字节，这里是字符串，2倍关系，还要减去4字节头部
@@ -150,7 +173,7 @@ const SLBSendOTAData = (deviceId) => {
   }
 
   var timecount = 0
-  var i = setInterval(function () {
+  sendDataTimer = setInterval(function () {
     if (otaindex + mtuSize <= fileContent.length) {
       var cmdStr = fileContent.slice(otaindex, otaindex + mtuSize)
       const cmd = newSegmMesg(MESG_OPCO_ISSU_OTAS_SEGM, false, cmdStr, actualFrame, timecount)
@@ -173,7 +196,8 @@ const SLBSendOTAData = (deviceId) => {
         const cmd = newSegmMesg(MESG_OPCO_ISSU_OTAS_COMP, false, "01", 1, 0)
         sendSLBCMD(deviceId, cmd)
       }
-      clearInterval(i)
+      clearInterval(sendDataTimer)
+      sendDataTimer = null
     }
   }, 20)
 

@@ -2,7 +2,7 @@
 const Plugin = requirePlugin('phyota-plugin')
 
 var app = getApp()
-var isAndroid = app.globalData.isAndroid === true
+var os_platform = app.globalData.platform
 
 Page({
 
@@ -68,14 +68,14 @@ Page({
 
   selectedFile(name, data) {
     this.setData({ tipTextStr: "您选择的升级文件是：" + name, })
-    Plugin.PHYOTA.selectOTAFile(name, isAndroid, data)
+    Plugin.PHYOTA.selectOTAFile(name, os_platform, data)
   },
 
   searchDevices() {
     //扫描的设备是否重复上报
     let repeat = true
     //监听扫描到的设备，将设备显示到界面上
-    Plugin.PHYOTA.handleSearchDevice(repeat, isAndroid, this.handleScanedDevice, () => {
+    Plugin.PHYOTA.handleSearchDevice(repeat, os_platform, this.handleScanedDevice, () => {
       //开启扫描成功
       this.setData({ scanState: "停止扫描" })
     })
@@ -91,7 +91,7 @@ Page({
         continue
       }
       
-      if(isAndroid){
+      if(os_platform === "android"){
         item.mac = item.deviceId;
       }else if (item.advertisData != undefined) {
         item.mac = Plugin.Util.getMACFromAdvertisData(item.advertisData)

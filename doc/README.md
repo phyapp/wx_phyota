@@ -46,10 +46,6 @@
 
 
 
-
-
-
-
 # 3.在app.js中获取手机型号。
 
 获取手机因为安卓手机在蓝牙扫描需要请求定位权限，所以我们在小程序中需要根据手机型号，进行不同的操作。
@@ -58,15 +54,14 @@
 // app.js
 App({
   globalData: {
-    isAndroid: false,
+    platform: "", //手机系统
   },
   onLaunch() {
     var that = this
     wx.getSystemInfo({
       success: function (res) {
-        if (res.platform.indexOf("android") > -1) {
-          that.globalData.isAndroid = true
-        }
+        console.log("手机平台:"+res.platform)
+        that.globalData.platform = res.platform
       }
     })
   }
@@ -77,7 +72,7 @@ App({
 
 ```js
 var app = getApp()
-var isAndroid = app.globalData.isAndroid 
+var os_platform = app.globalData.platform 
 ```
 
 
@@ -85,6 +80,13 @@ var isAndroid = app.globalData.isAndroid
 
 
 **注意：插件1.1.0跟以往插件接口变动很大，但比以往版本更简单好用，以下文档内容以1.1.0版本中的接口进行示例说明**
+
+**注意：插件1.1.1版本变更说明**
+- `isAndroid`（布尔值）改为 `platform`（字符串），支持"android"、"ios"、"ohos"（鸿蒙）等更多平台
+- 修复SLB协议数据帧计数器初始值，新增丢包重发机制
+- notify特征值监听失败时增加一次自动重试
+- 鸿蒙（ohos）系统按安卓逻辑处理蓝牙MTU
+- 特性异常时区分"未找到特性UUID"和"特性不支持通知属性"两种错误原因
 
 
 
@@ -123,7 +125,7 @@ searchDevices() {
   //扫描的设备是否重复上报
   let repeat = true
   //监听扫描到的设备，将设备显示到界面上
-  Plugin.PHYOTA.handleSearchDevice(repeat, isAndroid, this.handleScanedDevice, () => {
+  Plugin.PHYOTA.handleSearchDevice(repeat, os_platform, this.handleScanedDevice, () => {
     //开启扫描成功
     this.setData({ scanState: "停止扫描" })
   })
@@ -149,12 +151,12 @@ Plugin.PHYOTA.handleStopScanBleDevices()
 这个接口改动较大。原本存储文件和获取文件在插件内部完成，现在这个部分由开发者自己控制。方便从服务器或者其他方式获取升级文件数据。
 
 ```js
-Plugin.PHYOTA.selectOTAFile(name, isAndroid, data)
+Plugin.PHYOTA.selectOTAFile(name, os_platform, data)
 ```
 
 name为文件名，需要根据文件名后缀确定升级流程
 
-isAndroid为手机类型，安卓和苹果在OTA升级流程中，蓝牙处理有差异，要区别对待。
+os_platform为手机平台字符串（如"android"、"ios"、"ohos"），不同平台在OTA升级流程中蓝牙处理有差异，要区别对待。
 
 data为读取升级文件后获得的完整数据。
 
