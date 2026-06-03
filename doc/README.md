@@ -1,4 +1,4 @@
-### 2025-03-20  插件1.1.0 开发文档&使用文档
+### 
 
 ### 2026-05-22 插件1.2.0发布，文档中已做相应更新
 
@@ -133,9 +133,44 @@ searchDevices() {
 
 
 handleScanedDevice(devices) {
-  //请参照我司提供的Demo
-  //...
-},
+    var { deviceList } = this.data
+    var date = new Date().getTime()
+    for (var i = 0; i < devices.length; i++) {
+      let item = devices[i]
+      //这里做了一个过滤，如果广播包的localname和Gatt的蓝牙name都为空，则不显示。
+      if (!item.name && !item.localName) {
+        continue
+      }
+      
+      if(os_platform === "android"){
+        item.mac = item.deviceId;
+      }else if (item.advertisData != undefined) {
+        item.mac = Plugin.Util.getMACFromAdvertisData(item.advertisData)
+      }
+
+      item.date = date
+      //判断设备是否是第一次发现
+      const index = deviceList.findIndex((oldItem) => {
+        return oldItem.deviceId == item.deviceId
+      })
+      if (index == -1) {
+        deviceList.push(item)
+      } else {
+        deviceList[index] = item
+      }
+    }
+    deviceList = deviceList.filter(item =>
+      date - item.date < 5000
+    )
+
+    deviceList = deviceList.sort((obj1, obj2) => {
+      var v1 = obj1.RSSI
+      var v2 = obj2.RSSI
+      return v2 - v1
+    })
+    this.setData({ deviceList })
+
+  },
 ```
 
 **停止扫描**
