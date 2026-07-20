@@ -1,5 +1,5 @@
 
-const Plugin = requirePlugin('phyota-plugin')
+const Plugin = require('../../plugin/index')
 
 var app = getApp()
 var os_platform = app.globalData.platform
