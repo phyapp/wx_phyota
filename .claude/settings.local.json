@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(ln -s ../plugin /Users/dilu/SourceTree/wx_phyota/miniprogram/plugin)"
+      "Bash(ln -s ../plugin /Users/dilu/SourceTree/wx_phyota/miniprogram/plugin)",
+      "Bash(git add *)",
+      "Bash(git commit *)"
     ]
   }
 }
