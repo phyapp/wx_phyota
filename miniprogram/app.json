@@ -3,6 +3,12 @@
     "pages/otaupgrade/otaupgrade",
     "pages/index/index"
   ],
+  "plugins": {
+    "phyota-plugin": {
+      "version": "1.2.0",
+      "provider": "wx22e260015dcfdb46"
+    }
+  },
   "window": {
     "backgroundTextStyle": "light",
     "navigationBarBackgroundColor": "#fff",

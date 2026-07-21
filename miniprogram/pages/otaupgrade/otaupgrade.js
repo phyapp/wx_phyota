@@ -1,5 +1,6 @@
 
-const Plugin = require('../../plugin/index')
+// const Plugin = require('../../plugin/index')
+const Plugin = requirePlugin('phyota-plugin')
 
 var app = getApp()
 var os_platform = app.globalData.platform
@@ -140,6 +141,7 @@ Page({
 
   },
 
+  // 检查定位权限（安卓端扫描蓝牙需要）
   checkLocationAuth() {
     var that = this
     wx.getSetting({
@@ -170,6 +172,7 @@ Page({
     });
   },
 
+  // 检查蓝牙权限（iOS首次使用需要授权）
   checkBLEAuth () {
     var that = this
     wx.getSetting({
