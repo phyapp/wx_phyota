@@ -382,7 +382,7 @@ export const SBKOTAReceiveData = (deviceId, data) => {
       closeBLEConnection(deviceId)
       break
     default:
-      message("收到未知校验码：" + data)
+      message("收到未知校验码：0x" + data)
   }
 }
 

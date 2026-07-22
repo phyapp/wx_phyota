@@ -93,7 +93,7 @@ export const SLBReceiveData = (deviceId, data) => {
       break
 
     default:
-      message("收到未知校验码：" + respondType)
+      message("收到未知校验码：0x" + respondType.toString(16))
 
   }
 }
