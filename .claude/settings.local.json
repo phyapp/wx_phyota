@@ -6,7 +6,8 @@
       "Bash(git commit *)",
       "Bash(git push *)",
       "Bash(gh auth *)",
-      "Bash(git remote *)"
+      "Bash(git remote *)",
+      "Bash(echo \"---exit: $?\")"
     ]
   }
 }
