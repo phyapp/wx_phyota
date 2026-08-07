@@ -1,7 +1,8 @@
 {
   "pages": [
     "pages/otaupgrade/otaupgrade",
-    "pages/index/index"
+    "pages/index/index",
+    "pages/privacy/privacy"
   ],
   "plugins": {
     "phyota-plugin": {

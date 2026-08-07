@@ -1,4 +1,44 @@
 <!--pages/otaupgrade/otaupgrade.wxml-->
+
+<!-- 隐私政策同意弹窗 -->
+<view class="privacy-modal" wx:if="{{showPrivacyModal}}">
+  <view class="privacy-mask"></view>
+  <view class="privacy-dialog">
+    <view class="privacy-title" wx:if="{{privacyIsUpdate}}">隐私政策更新提示</view>
+    <view class="privacy-title" wx:else>隐私政策提示</view>
+    <view class="privacy-content">
+      <view wx:if="{{privacyIsUpdate}}">
+        <view class="privacy-text">
+          我们的<text class="privacy-link" bindtap="viewPrivacyPolicy">《隐私政策》</text>已更新。为继续使用 PhyOTA 小程序，请您重新阅读并同意更新后的隐私政策。
+        </view>
+        <view class="privacy-text">
+          本次更新可能涉及个人信息收集目的、方式、范围或第三方SDK等内容的变更，请仔细阅读后再决定是否同意。
+        </view>
+      </view>
+      <view wx:else>
+        <view class="privacy-text">
+          欢迎使用 PhyOTA 小程序。我们非常重视您的个人信息和隐私保护。请您在使用本小程序前，仔细阅读<text class="privacy-link" bindtap="viewPrivacyPolicy">《隐私政策》</text>。
+        </view>
+        <view class="privacy-text">
+          本小程序仅收集必要的信息用于蓝牙固件升级功能，所有数据均在本地处理，不会上传至服务器。如您不同意隐私政策的任何条款，将无法使用本小程序的全部功能。
+        </view>
+      </view>
+    </view>
+    <view class="privacy-agree">
+      <checkbox-group bindchange="onPrivacyCheckChange">
+        <label class="privacy-label">
+          <checkbox value="agree" checked="{{privacyChecked}}" />
+          我已阅读并同意<text class="privacy-link" bindtap="viewPrivacyPolicy">《隐私政策》</text>
+        </label>
+      </checkbox-group>
+    </view>
+    <view class="privacy-buttons">
+      <button class="privacy-btn-cancel" bindtap="onPrivacyReject">不同意并退出</button>
+      <button class="privacy-btn-confirm" bindtap="onPrivacyAgree" disabled="{{!privacyChecked}}">同意并继续</button>
+    </view>
+  </view>
+</view>
+
 <view class="header">
   <button bindtap="selectFileTap" type="primary">选择文件</button>
   <button bindtap="startOrStopScanTap" type="primary">{{scanState}}</button>
@@ -28,3 +68,9 @@
     <text style='font-size: 14px;'>{{item.RSSI}}</text>
   </view>
 </template>
+
+<!-- 隐私政策入口 -->
+<view class="privacy-footer">
+  <text class="privacy-footer-link" bindtap="viewPrivacyPolicy">隐私政策</text>
+  <text class="privacy-footer-link" bindtap="onWithdrawConsent">撤回同意</text>
+</view>

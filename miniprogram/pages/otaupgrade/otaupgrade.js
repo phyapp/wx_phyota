@@ -15,12 +15,28 @@ Page({
     scanState: "初始化中...",
     tipTextStr: "请选择文件",
     isScaning: false,
+    showPrivacyModal: false,
+    privacyChecked: false,
+    privacyIsUpdate: false,
   },
 
   /**
    * 生命周期函数--监听页面加载
    */
   onLoad() {
+    // 检查隐私政策同意状态
+    var needUpdate = app.isPrivacyNeedUpdate()
+    if (needUpdate) {
+      this.setData({ showPrivacyModal: true, privacyIsUpdate: true })
+    } else if (!app.getPrivacyAgreed()) {
+      this.setData({ showPrivacyModal: true, privacyIsUpdate: false })
+    } else {
+      this.initAfterAgreement()
+    }
+  },
+
+  // 用户同意后初始化
+  initAfterAgreement() {
     //打开页面就开始扫描
     this.searchDevices()
     //监听BLE扫描状态
@@ -148,9 +164,10 @@ Page({
       success(res) {
         if (!res.authSetting['scope.userLocation']) {
           wx.showModal({
-            title: '提示',
-            content: '请开启手机定位功能',
-            confirmText: '去设置',
+            title: '申请定位权限',
+            content: 'Android系统要求开启定位权限才能进行蓝牙扫描。我们仅获取系统授权状态以启用蓝牙扫描功能，不会读取、记录或存储您的实际位置信息。',
+            confirmText: '同意并去设置',
+            cancelText: '暂不',
             success(res) {
               if (res.confirm) {
                 wx.openSetting({
@@ -172,6 +189,66 @@ Page({
     });
   },
 
+  // 隐私政策复选框状态变更
+  onPrivacyCheckChange(e) {
+    this.setData({ privacyChecked: e.detail.value.length > 0 })
+  },
+
+  // 用户同意隐私政策
+  onPrivacyAgree() {
+    if (!this.data.privacyChecked) return
+    app.agreePrivacy()
+    this.setData({ showPrivacyModal: false })
+    this.initAfterAgreement()
+  },
+
+  // 用户拒绝隐私政策
+  onPrivacyReject() {
+    wx.showModal({
+      title: '提示',
+      content: '如不同意隐私政策，您将无法使用本小程序的全部功能。',
+      showCancel: true,
+      cancelText: '重新考虑',
+      confirmText: '确认退出',
+      success: (res) => {
+        if (res.confirm) {
+          wx.exitMiniProgram()
+        }
+      }
+    })
+  },
+
+  // 查看隐私政策全文
+  viewPrivacyPolicy() {
+    wx.navigateTo({
+      url: '../privacy/privacy'
+    })
+  },
+
+  // 撤回同意
+  onWithdrawConsent() {
+    wx.showModal({
+      title: '撤回同意确认',
+      content: '撤回同意后，您将无法继续使用本小程序的核心功能，相关权限也将失效。确认撤回吗？',
+      showCancel: true,
+      confirmText: '确认撤回',
+      success: (res) => {
+        if (res.confirm) {
+          app.revokePrivacy()
+          wx.showToast({ title: '已撤回同意', icon: 'none' })
+          this.setData({
+            showPrivacyModal: true,
+            privacyChecked: false,
+            deviceList: [],
+            tipTextStr: '请选择文件',
+            scanState: '初始化中...'
+          })
+          Plugin.PHYOTA.handleStopScanBleDevices()
+        }
+      }
+    })
+  },
+
   // 检查蓝牙权限（iOS首次使用需要授权）
   checkBLEAuth () {
     var that = this
@@ -179,33 +256,43 @@ Page({
       success(res) {
         const authSetting = res.authSetting ;
         if (!authSetting['scope.bluetooth']) {
-          wx.authorize({
-            scope: 'scope.bluetooth',
-            success() {
-              console.log("用户已经同意小程序使用")
-            }, fail() {
-              wx.showModal({
-                title: '提示',
-                content: '请开启蓝牙权限',
-                confirmText: '去设置',
-                success(modalRes) {
-                  if (modalRes.confirm) {
-                    wx.openSetting({
-                      success(settingRes) {
-                        const newAuthSetting = settingRes.authSetting ;
-                        if (newAuthSetting['scope.bluetooth']) {
-                          that.searchDevices()
+          wx.showModal({
+            title: '申请蓝牙权限',
+            content: '本小程序需要使用蓝牙权限来扫描和连接您的蓝牙设备，以完成固件升级。我们仅用于设备发现与数据通信，不会用于其他目的。',
+            confirmText: '同意并授权',
+            cancelText: '暂不',
+            success(modalRes) {
+              if (modalRes.confirm) {
+                wx.authorize({
+                  scope: 'scope.bluetooth',
+                  success() {
+                    console.log("用户已经同意小程序使用蓝牙权限")
+                  }, fail() {
+                    wx.showModal({
+                      title: '提示',
+                      content: '请在系统设置中手动开启蓝牙权限',
+                      confirmText: '去设置',
+                      success(innerRes) {
+                        if (innerRes.confirm) {
+                          wx.openSetting({
+                            success(settingRes) {
+                              const newAuthSetting = settingRes.authSetting ;
+                              if (newAuthSetting['scope.bluetooth']) {
+                                that.searchDevices()
+                              }
+                            }
+                          });
                         }
                       }
                     });
                   }
-                }
-              });
+                })
+              }
             }
           })
         } else {
           that.setData({ tipTextStr: "请打开手机蓝牙功能，再开始扫描",scanState: "开始扫描" })
-        } 
+        }
       }
     });
   }

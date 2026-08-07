@@ -47,3 +47,109 @@ page {
   justify-content: space-between;
   background-color: #7fd87f;
 }
+
+/* 隐私政策弹窗 */
+.privacy-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 9999;
+}
+
+.privacy-mask {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.privacy-dialog {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 85%;
+  background-color: #fff;
+  border-radius: 12px;
+  padding: 24px 20px 20px 20px;
+  box-sizing: border-box;
+}
+
+.privacy-title {
+  font-size: 18px;
+  font-weight: bold;
+  text-align: center;
+  margin-bottom: 16px;
+  color: #333;
+}
+
+.privacy-content {
+  margin-bottom: 16px;
+}
+
+.privacy-text {
+  font-size: 14px;
+  color: #333;
+  line-height: 1.6;
+  margin-bottom: 8px;
+}
+
+.privacy-link {
+  color: #576b95;
+  text-decoration: underline;
+}
+
+.privacy-agree {
+  margin-bottom: 16px;
+}
+
+.privacy-label {
+  font-size: 14px;
+  color: #333;
+  display: flex;
+  align-items: center;
+}
+
+.privacy-buttons {
+  display: flex;
+  justify-content: space-between;
+}
+
+.privacy-btn-cancel {
+  width: 45%;
+  font-size: 14px;
+  background-color: #f5f5f5;
+  color: #666;
+  border-radius: 6px;
+}
+
+.privacy-btn-confirm {
+  width: 45%;
+  font-size: 14px;
+  background-color: #07c160;
+  color: #fff;
+  border-radius: 6px;
+}
+
+.privacy-btn-confirm[disabled] {
+  background-color: #ccc;
+  color: #999;
+}
+
+/* 隐私政策底部入口 */
+.privacy-footer {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  gap: 32px;
+  padding: 12px 0;
+}
+
+.privacy-footer-link {
+  font-size: 13px;
+  color: #576b95;
+}

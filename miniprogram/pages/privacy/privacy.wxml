@@ -1,0 +1,370 @@
+<scroll-view scroll-y="true" class="container">
+  <view class="title">隐私政策</view>
+  <view class="subtitle">更新日期：2026年08月07日  生效日期：2026年08月07日</view>
+
+  <!-- 引言 -->
+  <view class="section">
+    <view class="section-title">引言</view>
+    <view class="section-text">奉加科技（上海）股份有限公司（以下简称"我们"）深知个人信息对您的重要性，并承诺按照《中华人民共和国个人信息保护法》等相关法律法规的规定，保护您的个人信息及隐私安全。</view>
+    <view class="section-text">本隐私政策旨在向您清晰、完整地说明，当您使用 PhyOTA 微信小程序（以下简称"本小程序"）及相关插件服务时，我们如何收集、使用、存储和保护您的个人信息。下文按业务功能逐项列明每项功能所需的个人信息或系统权限，及其收集目的、方式、范围、存储地点、出境情况和超期处理方式。</view>
+    <view class="section-text"><text class="data-label">敏感个人信息声明：</text>根据《中华人民共和国个人信息保护法》第二十八条，本小程序<text class="data-label">不收集任何敏感个人信息</text>（包括但不限于生物识别信息、宗教信仰信息、特定身份信息、医疗健康信息、金融账户信息、行踪轨迹信息，以及不满十四周岁未成年人的个人信息）。本小程序所有数据处理均在您的本地设备完成，不会上传至服务器或云端。</view>
+    <view class="section-text">请您在使用本小程序前，仔细阅读并充分理解本隐私政策的全部内容。如您不同意本隐私政策的任何条款，请立即停止使用本小程序。</view>
+  </view>
+
+  <!-- 业务功能一：蓝牙设备扫描 -->
+  <view class="section">
+    <view class="section-title">一、业务功能：蓝牙设备扫描</view>
+    <view class="section-text">本功能用于搜索附近的蓝牙设备并展示设备列表，是 OTA 固件升级的前置步骤。</view>
+
+    <!-- 1.1 操作系统平台信息 -->
+    <view class="data-item">
+      <view class="data-item-title">1.1 操作系统平台信息</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">区分 Android / iOS / HarmonyOS 平台，以适配不同操作系统的蓝牙 API 行为差异（如 Android 须先获取定位权限才能发起蓝牙扫描，各平台 MTU 协商机制不同等）。如不收集此项，蓝牙扫描功能将无法在多平台正常运行。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方 API wx.getSystemInfo() 获取设备操作系统类型字段，仅在您启动本小程序时调用一次。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅在蓝牙扫描、设备连接及 OTA 升级等功能的平台适配逻辑中使用，不用于其他任何目的。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">仅存储于您本地设备的微信小程序运行内存中（App.globalData），关闭小程序后即释放。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。本小程序无任何服务端或网络请求，所有数据仅存在于您的本地设备。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">仅在小程序运行期间保留于内存中，关闭小程序后自动清除，不进行任何持久化存储。</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 1.2 位置权限（Android） -->
+    <view class="data-item">
+      <view class="data-item-title">1.2 位置权限（仅 Android 平台）</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">Android 操作系统强制要求 App 拥有定位权限方可调用蓝牙扫描 API，此为 Android 系统级限制。我们仅在系统层面获取定位授权状态以启用蓝牙扫描功能，不读取、不记录您的实际地理位置信息。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方 API wx.getSetting() 检查 scope.userLocation 授权状态；如未授权，通过 wx.authorize() 或引导至 wx.openSetting() 请求您的授权。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于满足 Android 系统蓝牙扫描的前提条件，不用于定位追踪、位置记录或任何基于位置的服务。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">授权状态由微信系统管理，本小程序不存储位置坐标或授权状态副本。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。授权状态仅存在于您的本地设备和微信客户端中。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">权限授权状态由微信系统和手机操作系统管理，您可随时在系统设置中关闭。本小程序不存储位置信息，不存在超期保留问题。</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 1.3 蓝牙权限 -->
+    <view class="data-item">
+      <view class="data-item-title">1.3 蓝牙权限</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">启用蓝牙适配器、扫描周边蓝牙设备，以便用户发现并选择待升级的目标设备。如不授予此权限，本小程序的核心功能（蓝牙扫描与连接）将完全无法使用。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方 API wx.getSetting() 检查 scope.bluetooth 授权状态；如未授权，通过 wx.authorize({scope: 'scope.bluetooth'}) 请求您的授权，或引导至 wx.openSetting() 进行设置。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于蓝牙适配器初始化、设备扫描、设备连接及固件数据传输等 OTA 升级相关操作。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">授权状态由微信系统管理，本小程序不存储蓝牙权限授权状态副本。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">权限授权状态由微信系统和手机操作系统管理，您可随时在系统设置中关闭。</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 1.4 蓝牙设备扫描数据 -->
+    <view class="data-item">
+      <view class="data-item-title">1.4 蓝牙设备扫描数据</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">发现并展示周边蓝牙设备列表（含设备名称、信号强度 RSSI、设备标识及广播数据中的 MAC 地址），供您识别并选择目标设备进行固件升级。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方 API wx.onBluetoothDeviceFound() 监听蓝牙设备广播事件，获取设备的 name、localName、deviceId、RSSI 及 advertisData 字段。MAC 地址由小程序本地从广播数据中解析（通过插件提供的 Util.getMACFromAdvertisData 方法）。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于在当前页面展示设备列表、按信号强度排序，以及后续通过 deviceId 建立蓝牙连接。不用于用户追踪、设备指纹或任何其他目的。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">仅存储于当前页面的本地内存（Page.data.deviceList）中，未持久化至文件系统。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。本小程序无任何服务端或网络请求。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">设备列表仅在当前页面生命周期内保留，且 5 秒未更新的过期设备条目会被自动剔除。页面关闭或小程序退出后数据即从内存中完全释放。</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 业务功能二：固件文件管理 -->
+  <view class="section">
+    <view class="section-title">二、业务功能：固件文件管理</view>
+    <view class="section-text">本功能用于从微信会话中选择固件升级文件（.hex / .hex16 / .bin 格式），读取并解析文件内容，为后续 OTA 升级提供数据源。</view>
+
+    <!-- 2.1 固件文件数据 -->
+    <view class="data-item">
+      <view class="data-item-title">2.1 固件文件数据</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">读取您选择的固件文件内容，解析固件中的产品 ID、固件版本、Boot 版本等元数据，以及实际的固件升级数据分区，以便通过蓝牙传输至目标设备完成升级。如不提供此文件，OTA 升级功能无法执行。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">(1) 通过微信官方 API wx.chooseMessageFile() 由您主动从微信会话中选择固件文件；(2) 通过 wx.getFileSystemManager().copyFile() 将文件复制到小程序用户数据目录（wx.env.USER_DATA_PATH）；(3) 通过 wx.getFileSystemManager().readFile() 读取文件内容至内存中进行解析。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于本次 OTA 固件升级流程：文件格式校验、产品 ID 匹配、分区分割、数据帧封装及蓝牙传输。升级完成后不再使用。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">文件副本存储于微信为您分配的小程序用户数据目录（wx.env.USER_DATA_PATH）中；文件内容在内存中以 ArrayBuffer 或字符串形式解析处理。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。本小程序无任何服务端或网络请求，固件数据仅在您的设备本地处理，通过蓝牙直连传输至目标设备。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">文件副本保留在小程序用户数据目录中，直至您主动删除或被微信系统清理。内存中的文件解析数据在页面关闭或小程序退出后自动释放。您可在文件管理页面管理已保存的固件文件。</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 业务功能三：设备连接与OTA升级 -->
+  <view class="section">
+    <view class="section-title">三、业务功能：设备连接与 OTA 固件升级</view>
+    <view class="section-text">本功能用于与您选定的蓝牙目标设备建立连接，协商通信参数，并执行固件数据传输与升级。</view>
+
+    <!-- 3.1 蓝牙设备连接数据 -->
+    <view class="data-item">
+      <view class="data-item-title">3.1 蓝牙设备连接数据</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">与目标蓝牙设备建立 GATT 连接（通过 deviceId），发现设备的 GATT 服务（Service UUID）和特征值（Characteristic UUID），协商 MTU（最大传输单元）大小，为固件数据读写建立通信通道。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方蓝牙 API：wx.createBLEConnection() 创建连接、wx.getBLEDeviceServices() 获取服务列表、wx.getBLEDeviceCharacteristics() 获取特征值列表、wx.setBLEMTU() 协商 MTU 大小（Android/HarmonyOS）或读取系统协商结果（iOS）。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于本次 OTA 固件升级的蓝牙通信通道建立。升级完成后即断开连接。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">设备连接状态、服务 UUID、特征值 UUID 及 MTU 值仅存储于内存中的插件运行时变量，不持久化。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。蓝牙通信仅在您的设备与目标蓝牙设备之间本地进行。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">蓝牙连接在升级完成后主动断开（wx.closeBLEConnection()），或在小程序退出后由系统自动断开。内存中的连接数据随页面关闭或小程序退出而释放。</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 3.2 OTA升级传输数据 -->
+    <view class="data-item">
+      <view class="data-item-title">3.2 OTA 升级传输数据</view>
+      <view class="data-table">
+        <view class="data-row">
+          <view class="data-label">收集目的</view>
+          <view class="data-value">将解析后的固件数据分帧写入目标蓝牙设备的特征值，并接收设备返回的确认包（ACK）、固件版本信息、校验和（Checksum）及 CRC 校验结果，以完成可靠的固件升级流程。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">收集方式</view>
+          <view class="data-value">通过微信官方 API wx.writeBLECharacteristicValue() 向设备写入数据帧；通过 wx.onBLECharacteristicValueChange() 或 wx.readBLECharacteristicValue() 监听/读取设备返回的响应数据。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">使用范围</view>
+          <view class="data-value">仅用于本次 OTA 固件升级流程中的数据帧传输与协议确认（包括 SBK/SBH 协议的 HEX 文件升级和 SLB 协议的 BIN 文件升级）。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">存储地点</view>
+          <view class="data-value">固件数据分帧及设备响应数据仅在内存中临时缓存和处理，不持久化至文件系统。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">出境情况</view>
+          <view class="data-value">不出境。所有数据传输均通过本地蓝牙协议直接完成。</view>
+        </view>
+        <view class="data-row">
+          <view class="data-label">超期处理</view>
+          <view class="data-value">固件数据传输完成后，内存中的帧缓存、校验结果等数据立即释放。升级完成后不再保留任何设备通信数据。</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 四、信息的共享、转让与公开披露 -->
+  <view class="section">
+    <view class="section-title">四、信息的共享、转让与公开披露</view>
+    <view class="section-text"><text class="data-label">共享：</text>我们不会与任何公司、组织或个人共享您的个人信息。本小程序不嵌入任何第三方 SDK、代码或插件，您的信息不会被任何第三方收集或处理。以下逐项列明：</view>
+    <view class="data-table">
+      <view class="data-row data-row-header">
+        <view class="data-label">共享个人信息种类</view>
+        <view class="data-label">使用目的</view>
+        <view class="data-label">使用场景</view>
+        <view class="data-label">共享方式</view>
+      </view>
+      <view class="data-row">
+        <view class="data-value">无</view>
+        <view class="data-value">无</view>
+        <view class="data-value">无</view>
+        <view class="data-value">无</view>
+      </view>
+    </view>
+    <view class="section-text"><text class="data-label">转让：</text>我们不会将您的个人信息转让给任何公司、组织或个人，除非获得您的明确同意。</view>
+    <view class="section-text"><text class="data-label">公开披露：</text>我们不会公开披露您的个人信息，除非依据法律法规要求或政府主管部门的强制性要求。</view>
+  </view>
+
+  <!-- 五、数据出境情况 -->
+  <view class="section">
+    <view class="section-title">五、数据出境情况</view>
+    <view class="section-text">本小程序不具备任何服务端，不进行任何网络通信（未使用 wx.request、wx.uploadFile、wx.downloadFile 等任何网络 API），所有数据均在您的本地设备中处理，固件数据仅通过本地蓝牙协议传输至目标设备。<text class="data-label">本小程序不涉及任何个人信息或数据的跨境传输。</text></view>
+  </view>
+
+  <!-- 六、存储地点与安全保障 -->
+  <view class="section">
+    <view class="section-title">六、存储地点与安全保障</view>
+    <view class="section-text"><text class="data-label">存储地点：</text>本小程序所有运行时数据仅存在于您的本地设备内存中或微信为您分配的本地用户数据目录（wx.env.USER_DATA_PATH）中，无任何云端或远程服务器存储。</view>
+    <view class="section-text"><text class="data-label">安全保障：</text>我们采取以下技术措施保护您的信息安全：(1) 全本地架构设计，数据不离开您的设备；(2) 数据处理完成后即时释放内存，不进行非必要的持久化；(3) 固件文件仅在您主动选择后方可访问，小程序不会自动扫描或读取您的文件；(4) 蓝牙数据传输仅在您的设备与目标设备之间的短距离通道内完成。</view>
+  </view>
+
+  <!-- 七、系统权限清单 -->
+  <view class="section">
+    <view class="section-title">七、系统权限清单</view>
+    <view class="section-text">本小程序在运行过程中可能向您请求以下系统权限。以下逐一列明每项权限的调用目的、调用场景及拒绝影响：</view>
+    <view class="data-table">
+      <view class="data-row data-row-header">
+        <view class="data-label">权限名称</view>
+        <view class="data-label">调用目的</view>
+        <view class="data-label">调用场景</view>
+        <view class="data-label">能否拒绝</view>
+      </view>
+      <view class="data-row">
+        <view class="data-value">蓝牙权限（scope.bluetooth）</view>
+        <view class="data-value">启用蓝牙适配器，扫描、连接蓝牙设备并进行数据通信</view>
+        <view class="data-value">iOS 首次使用蓝牙扫描时主动弹窗申请；Android 通常随蓝牙适配器初始化自动获取</view>
+        <view class="data-value">如拒绝，核心功能完全无法使用</view>
+      </view>
+      <view class="data-row">
+        <view class="data-value">位置权限（scope.userLocation，仅 Android）</view>
+        <view class="data-value">满足 Android 系统要求，开启定位权限后方可调用蓝牙扫描 API</view>
+        <view class="data-value">Android 平台首次启动蓝牙扫描时，如定位权限未开启则弹窗引导</view>
+        <view class="data-value">如拒绝，Android 设备无法扫描蓝牙设备</view>
+      </view>
+    </view>
+    <view class="section-text">您可随时通过"微信 → 我 → 设置 → 个人信息与权限 → 授权管理"或手机系统设置中撤回上述权限授权。</view>
+  </view>
+
+  <!-- 八、您的权利 -->
+  <view class="section">
+    <view class="section-title">八、您的权利</view>
+    <view class="section-text">根据《中华人民共和国个人信息保护法》，您对您的个人信息享有以下权利：</view>
+    <view class="data-item">
+      <view class="data-item-title">8.1 知情权与查阅权</view>
+      <view class="section-text">您有权知悉并查阅我们收集、使用您个人信息的目的、方式和范围。本隐私政策即为实现该权利的核心文件，您也可通过第九条的联系方式向我们查阅您的个人信息处理情况。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.2 同意权与撤回同意权</view>
+      <view class="section-text">我们对您个人信息的处理基于您的明示同意。您有权随时撤回您的同意，撤回方式包括：(1) 在主页底部点击"撤回同意"按钮；(2) 在微信系统设置中关闭蓝牙和位置权限。撤回同意后，本小程序的核心功能将无法继续使用，但撤回前基于您同意已完成的个人信息处理活动的效力不受影响。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.3 删除权</view>
+      <view class="section-text">鉴于本小程序所有个人信息仅在您的本地设备内存中临时处理且不持久化存储，关闭小程序或页面后相关数据即自动清除。对于保存在用户数据目录中的固件文件，您可通过文件管理页面主动删除。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.4 复制权与数据可携带权</view>
+      <view class="section-text">您有权向本小程序请求获取您的个人信息副本，或请求将您的个人信息转移至您指定的其他个人信息处理者。鉴于本小程序无服务端、无账号体系，所有运行时数据仅在您的本地设备内存中临时处理且不持久化存储，我们不存在集中存储的个人信息可供导出或转移。固件文件由您自行管理，可随时从本地用户数据目录中复制。如您需要行使复制权或数据可携带权，请通过第十一条的联系方式联系我们，我们将在 15 个工作日内对您的请求予以响应和说明。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.5 注销账号</view>
+      <view class="section-text">本小程序无账号注册体系，不涉及账号注销事宜。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.6 拒绝或限制数据处理</view>
+      <view class="section-text">您有权拒绝或限制我们基于特定目的对您个人信息的处理。您可通过撤回同意（见 8.2）实现该权利，撤回后相关数据处理活动即停止。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.7 要求解释说明</view>
+      <view class="section-text">您有权要求我们对个人信息处理规则进行解释说明。本隐私政策即为系统性说明文件，您也可通过第十一条的联系方式向我们提出具体问题。</view>
+    </view>
+    <view class="data-item">
+      <view class="data-item-title">8.8 投诉举报权</view>
+      <view class="section-text">如您认为我们对您个人信息的处理违反了相关法律法规，您可向相关监管部门进行投诉或举报。</view>
+    </view>
+  </view>
+
+  <!-- 九、未成年人保护 -->
+  <view class="section">
+    <view class="section-title">九、未成年人保护</view>
+    <view class="section-text">本小程序并非面向未成年人设计，也不以未成年人为目标用户。如果您是未满 14 周岁的未成年人，请在您的监护人陪同下阅读本隐私政策，并在获得监护人明确同意后使用本小程序。如我们获知在未获得监护人有效同意的情况下收集了未成年人的个人信息，我们将尽快删除相关数据。</view>
+  </view>
+
+  <!-- 十、隐私政策的更新 -->
+  <view class="section">
+    <view class="section-title">十、隐私政策的更新</view>
+    <view class="section-text">我们可能适时更新本隐私政策。当隐私政策发生以下实质性变更时，我们将在小程序中以弹窗等显著方式提示您重新阅读并获取您的再次同意：(1) 收集的个人信息类型发生变化；(2) 个人信息的使用目的发生变化；(3) 新增第三方 SDK 或数据共享方；(4) 数据存储地点或出境情况发生变化。</view>
+  </view>
+
+  <!-- 十一、联系我们 -->
+  <view class="section">
+    <view class="section-title">十一、联系我们</view>
+    <view class="section-text">如您对本隐私政策有任何疑问、意见或建议，或希望行使您的个人信息相关权利，请通过以下方式联系我们，我们将在 15 个工作日内予以回复：</view>
+    <view class="contact">
+      <view>公司名称：奉加科技（上海）股份有限公司</view>
+      <view>电子邮箱：shuangchao.chen@phyplusinc.com</view>
+    </view>
+  </view>
+</scroll-view>
